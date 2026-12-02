@@ -755,7 +755,7 @@ function draw(){
  else if(!cl&&rq&&rq.status==='approved')t+=' Administrator je ponovno otvorio mjesec.';
  {const F=fondMe(zm),up=rd(mine().filter(e=>e.date.slice(0,7)===zm).reduce((a,e)=>a+e.hours,0)),f1=n=>String(n).replace('.',',');
   $('fond').classList.toggle('hide',me.role==='admin');
-  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div>'+(me.nau?'':'<div style="margin-top:6px"><b>Sati za slobodan dan: '+sdN(bankFor(zm),f1)+' h</b>'+sdInfo(zm,f1)+'<div style="color:var(--sh);font-size:13px;margin-top:2px">Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>')}
+  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div>'+(me.nau?'':'<div style="margin-top:6px">'+sdInfo(zm,f1)+'<div class="mu" style="margin-top:2px">Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>')}
 {const mm=slreq.filter(r=>r.uid===me.id).sort((a,b)=>b.ts-a.ts),low=bankFor(zm)<8,ap=mm.filter(r=>r.status==='approved'&&!r.entryId),op=mm.filter(r=>r.status==='open'),rj=mm.filter(r=>r.status==='rejected').slice(0,1),dd=x=>x.slice(8,10)+'.'+x.slice(5,7)+'.'+x.slice(0,4)+'.';
   $('szc').classList.toggle('hide',me.role==='admin'||!(low||ap.length||op.length||rj.length));
   $('szf').classList.toggle('hide',!low);if(!$('szd').value)$('szd').value=today();
@@ -922,9 +922,11 @@ const bankFor=m=>stanjeU(me.id,m,mine());
 const sdN=(n,f1)=>n<0?'<span style="color:var(--er)">'+f1(n)+'</span>':f1(n);
 const sdInfo=(m,f1)=>{const k=me.id+'|'+m,P=prij[k]||0,l=mine().filter(e=>e.date.slice(0,7)===m),day={};let sd=0;l.forEach(e=>{const v=e.vrsta||'Redovan rad';if(v==='Slobodan dan'){sd++;return}if(Core.NERAD.includes(v))return;day[e.date]=(day[e.date]||0)+(+e.hours||0)});
  const plus=Object.values(day).filter(h=>h>=9).length,ny=+m.slice(0,4)+(m.slice(5)==='12'?1:0),nm=m.slice(5)==='12'?'01':String(+m.slice(5)+1).padStart(2,'0'),nx=me.id+'|'+ny+'-'+nm;
- const big=Object.prototype.hasOwnProperty.call(prOut,k)?'Stanje je upisao administrator, a aplikacija od upisa dalje broji nove dane.':'Preneseno iz prošlog mjeseca: '+sdN(P,f1)+' h + ovaj mjesec: '+f1(plus)+' h (dani s 9 h ili više)'+(sd?' − '+f1(8*sd)+' h ('+sd+' slobodn'+(sd===1?'i dan':'a dana')+')':'')+'.';
- const t=m<today().slice(0,7)?'U sljedeći mjesec preneseno: '+sdN(prij[nx]||0,f1)+' h.':'Na kraju mjeseca stanje prelazi u sljedeći mjesec.';
- return '<div style="color:var(--sh);font-weight:700;margin-top:4px">'+big+'</div><div style="color:var(--sh);font-size:13px;margin-top:2px">'+t+'</div>'};
+ const B=x=>'<div style="color:var(--sh);font-weight:700;margin-top:4px">'+x+'</div>',G=x=>'<div class="mu" style="margin-top:2px">'+x+'</div>',man=Object.prototype.hasOwnProperty.call(prOut,k);
+ let h=man?'':B('Preneseno iz prošlog mjeseca: '+sdN(P,f1)+' h')+B('Ovaj mjesec: '+sdN(plus-8*sd,f1)+' h');
+ h+=B('Sati za slobodan dan (ukupno): '+sdN(bankFor(m),f1)+' h');
+ h+=G((man?'Stanje je upisao administrator, a aplikacija od upisa dalje broji nove dane. ':'Ovaj mjesec: '+plus+' '+(plus===1?'dan':'dana')+' s 9 h ili više (+'+f1(plus)+' h)'+(sd?', '+sd+' slobodn'+(sd===1?'i dan':'a dana')+' (−'+f1(8*sd)+' h)':'')+'. ')+(m<today().slice(0,7)?'U sljedeći mjesec preneseno: '+sdN(prij[nx]||0,f1)+' h.':'Na kraju mjeseca stanje prelazi u sljedeći mjesec.'));
+ return h};
 /*MSIH*/function mojaSih(m){return fileOut('/api/moja-sihterica.pdf?month='+m+'&t='+Date.now(),'sihterica-'+m+'.pdf')}/*/MSIH*/
 function fillVrste(keep){const h=isHol($('datum').value),cur=keep||$('vrsta').value,ok=me.vrste.filter(v=>((($('datum').value||today())<=today())||NERAD.includes(v)||v===keep)&&(h||!Core.PRAZNIK_VRSTE.includes(v)||v===keep)&&(v!=='Godišnji odmor'||v===keep||godatumi.includes($('datum').value))&&(v!=='Slobodan dan'||v===keep||slOk($('datum').value)||bankFor(($('datum').value||today()).slice(0,7))>=8));
  opts($('vrsta'),ok,'','');$('vrsta').value=ok.includes(cur)?cur:ok.includes('Redovan rad')?'Redovan rad':ok.includes('Praktična nastava')?'Praktična nastava':ok[0];$('vn').textContent=me.nau?(h?'Taj je datum državni praznik u RH – ne morate ga upisivati.':''):h?'Taj je datum državni praznik u RH.':'Praznik i Rad na praznik moguće je odabrati samo na dan državnog praznika.';updVrsta()}
