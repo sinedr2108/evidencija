@@ -348,7 +348,10 @@
     const endOut = (uid, ents, m, inn, S, A) => { const u = db.users.find(x => x.id === uid) || {}; if (u.nau || S <= 0 || m < '2026-11') return r2(S); /* od studenog 2026., raniji mjeseci ostaju kako su obračunati */
       /* redoslijed: manjak se prvo pokriva iz sati za slobodan dan (najviše do 0), a tek onda iz prekovremenih (sati iznad dnevne granice, otMap);
          zato se manjak računa bez prekovremenih, a ostatak manjka ostaje pokriven prekovremenima jer su oni već u redovnom radu (ot = redovni − fond) */
-      const me = ents.filter(e => e.date.startsWith(m)), h = me.reduce((a, e) => a + hrs(e), 0), om = otMap(me); let otx = 0; om.forEach(v => { otx += v; });
+      const me = ents.filter(e => e.date.startsWith(m)), h = me.reduce((a, e) => a + hrs(e), 0), om = otMap(me), dh = {}, dot = {}; let otx = 0;
+      /* 9. sat dana s >= 9 h već je u satima za slobodan dan; kad je on ujedno prekovremeni (petak, vikend, rad na praznik), ne broji se dvaput, inače nastaje umjetni manjak do fonda (2.12.2026.) */
+      me.forEach(e => { const v = vr(e); if (v === 'Slobodan dan' || NERAD.includes(v)) return; dh[e.date] = (dh[e.date] || 0) + (+e.hours || 0); dot[e.date] = (dot[e.date] || 0) + (om.get(e.id) || 0); });
+      Object.keys(dot).forEach(d => { otx += dh[d] >= 9 && dh[d] - dot[d] < 9 ? Math.max(0, dot[d] - 1) : dot[d]; });
       const base = h - otx + inn, fnd = fondU(uid, m).sati, def = fnd - (base - S), old = def > 0 ? S - Math.min(def, S) : S;
       /* ručni višak iznad izračuna (ex) smije uzeti samo prekovremene koji ostanu nakon nadopune do fonda; nepokriveni dio se ne prenosi */
       const ex = A === undefined ? 0 : Math.max(0, S - A), otFree = Math.max(0, otx - Math.max(0, fnd - base));

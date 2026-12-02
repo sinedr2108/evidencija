@@ -34,6 +34,7 @@ Lozinke putuju mrežom, zato koristite HTTPS: IIS s *URL Rewrite + ARR* kao reve
 Svi podaci su u jednoj datoteci: `data\db.json`. Kopirajte je redovito (npr. Task Scheduler jednom dnevno).
 
 ## 6. Novosti u izvještajima
+- **Ispravak nadopune do fonda** (2.12.2026., bez promjene podataka): 9. sat dana s 9 h ili više koji je ujedno prekovremeni (petak, vikend, rad na praznik) više se ne broji dvaput (u sati za slobodan dan i u prekovremene), pa radnik koji je odradio točno fond ne gubi sat iz prijenosa u sljedeći mjesec.
 - **Ručni prijenos veći od izračuna** (2.12.2026., bez promjene podataka): kad administrator ručno upiše prijenos u sljedeći mjesec veći od automatski izračunatih sati za slobodan dan, na kraju mjeseca razlika se uzima iz prekovremenih sati tog mjeseca (nakon nadopune do fonda, najviše koliko ih ima); manji upis ostavlja ostatak u redovnom radu, pa rastu prekovremeni.
 - **Šihterice (PDF)** (19.11.2026., bez promjene podataka): novi gumb u Izvještajima daje iste šihterice kao Excel, ali kao PDF (A4 položeno, logo, jedna stranica po radniku, vikendi i praznici sivo, slobodni dani crveno, mjesto za potpis); otvara se u aplikaciji s mogućnošću preuzimanja. Ako je odabran radnik, samo njegova.
 - **Sati za slobodan dan – svi radnici** (19.11.2026.): tablica na stranici Slobodni dani prikazuje sve radnike osim naučnika (bez granice od 5 h, od najviše sati); naučnici su izbačeni i iz statistike „Najviše sati za slobodan dan”.
