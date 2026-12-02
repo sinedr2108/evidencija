@@ -925,7 +925,7 @@ const sdInfo=(m,f1)=>{const k=me.id+'|'+m,P=prij[k]||0,l=mine().filter(e=>e.date
  const B=x=>'<div style="color:var(--sh);font-weight:700;margin-top:4px">'+x+'</div>',G=x=>'<div class="mu" style="margin-top:2px">'+x+'</div>',man=Object.prototype.hasOwnProperty.call(prOut,k);
  let h=man?'':B('Preneseno iz prošlog mjeseca: '+sdN(P,f1)+' h')+B('Ovaj mjesec: '+sdN(plus-8*sd,f1)+' h');
  h+=B('Sati za slobodan dan (ukupno): '+sdN(bankFor(m),f1)+' h');
- h+=G((man?'Stanje je upisao administrator, a aplikacija od upisa dalje broji nove dane. ':'Ovaj mjesec: '+plus+' '+(plus===1?'dan':'dana')+' s 9 h ili više (+'+f1(plus)+' h)'+(sd?', '+sd+' slobodn'+(sd===1?'i dan':'a dana')+' (−'+f1(8*sd)+' h)':'')+'. ')+(m<today().slice(0,7)?'U sljedeći mjesec preneseno: '+sdN(prij[nx]||0,f1)+' h.':'Na kraju mjeseca stanje prelazi u sljedeći mjesec.'));
+ h+=G((man?'Stanje je upisao administrator, a aplikacija od upisa dalje broji nove dane. ':'')+(m<today().slice(0,7)?'U sljedeći mjesec preneseno: '+sdN(prij[nx]||0,f1)+' h.':'Na kraju mjeseca stanje prelazi u sljedeći mjesec.'));
  return h};
 /*MSIH*/function mojaSih(m){return fileOut('/api/moja-sihterica.pdf?month='+m+'&t='+Date.now(),'sihterica-'+m+'.pdf')}/*/MSIH*/
 function fillVrste(keep){const h=isHol($('datum').value),cur=keep||$('vrsta').value,ok=me.vrste.filter(v=>((($('datum').value||today())<=today())||NERAD.includes(v)||v===keep)&&(h||!Core.PRAZNIK_VRSTE.includes(v)||v===keep)&&(v!=='Godišnji odmor'||v===keep||godatumi.includes($('datum').value))&&(v!=='Slobodan dan'||v===keep||slOk($('datum').value)||bankFor(($('datum').value||today()).slice(0,7))>=8));
