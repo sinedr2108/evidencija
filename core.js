@@ -343,14 +343,18 @@
       return r2(+db.prijenosOut[k] + bank(ents, m, 0) - bank(ents.filter(e => (e.ts || 0) <= T), m, 0)); };
     /* NADOPUNA DO FONDA (19.11.2026.): na kraju mjeseca (od zadnjeg dana) manjak redovnog rada do mjesečnog fonda uzima se prvo iz sati za slobodan dan, zatim iz prekovremenih,
        a u prijenos u sljedeći mjesec ide ostatak (najviše do 0, ne u minus). Redovni rad = svi sati + prijenos iz prošlog − prijenos u sljedeći (kao šihterica). Naučnik nema fond. */
-    const endOut = (uid, ents, m, inn, S) => { const u = db.users.find(x => x.id === uid) || {}; if (u.nau || S <= 0 || m < '2026-11') return r2(S); /* od studenog 2026., raniji mjeseci ostaju kako su obračunati */
+    /* RUČNO VIŠE OD IZRAČUNA (2.12.2026.): ako administrator ručno upiše prijenos u sljedeći mjesec veći od automatski izračunatih sati za slobodan dan (A = bank),
+       razlika se uzima iz prekovremenih sati tog mjeseca (najviše koliko ih ostane nakon nadopune do fonda); manji ručni upis ostavlja ostatak u redovnom radu, pa raste prekovremeni */
+    const endOut = (uid, ents, m, inn, S, A) => { const u = db.users.find(x => x.id === uid) || {}; if (u.nau || S <= 0 || m < '2026-11') return r2(S); /* od studenog 2026., raniji mjeseci ostaju kako su obračunati */
       /* redoslijed: manjak se prvo pokriva iz sati za slobodan dan (najviše do 0), a tek onda iz prekovremenih (sati iznad dnevne granice, otMap);
          zato se manjak računa bez prekovremenih, a ostatak manjka ostaje pokriven prekovremenima jer su oni već u redovnom radu (ot = redovni − fond) */
       const me = ents.filter(e => e.date.startsWith(m)), h = me.reduce((a, e) => a + hrs(e), 0), om = otMap(me); let otx = 0; om.forEach(v => { otx += v; });
-      const def = fondU(uid, m).sati - (h - otx + inn - S);
-      return def > 0 ? r2(S - Math.min(def, S)) : r2(S); };
+      const base = h - otx + inn, fnd = fondU(uid, m).sati, def = fnd - (base - S), old = def > 0 ? S - Math.min(def, S) : S;
+      /* ručni višak iznad izračuna (ex) smije uzeti samo prekovremene koji ostanu nakon nadopune do fonda; nepokriveni dio se ne prenosi */
+      const ex = A === undefined ? 0 : Math.max(0, S - A), otFree = Math.max(0, otx - Math.max(0, fnd - base));
+      return r2(Math.min(S, old + Math.min(ex, otFree))); };
     const outOf = (uid, ents, m, inn, today) => { const k = uid + '|' + m, end = today >= m + '-' + pad(new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate());
-      if (hasK(db.prijenosOut, k)) { const S = manOut(uid, m, ents); return end ? endOut(uid, ents, m, inn, S) : S; }
+      if (hasK(db.prijenosOut, k)) { const S = manOut(uid, m, ents); return end ? endOut(uid, ents, m, inn, S, r2(bank(ents, m, inn))) : S; }
       return end ? endOut(uid, ents, m, inn, r2(bank(ents, m, inn))) : 0; };
     function prChain(uid, m) {
       const ents = db.entries.filter(e => e.uid === uid), p = uid + '|';
