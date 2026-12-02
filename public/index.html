@@ -201,7 +201,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
   </div>
   <div id="p-pt" class="pg hide"><div class="card pub" id="ptpub"></div><div class="mu" style="margin-bottom:8px">Poruke i obavijesti koje ste primili te zahtjevi koje ste poslali, najnovije na vrhu. Na kraju mjeseca automatski ostaje samo 5 najnovijih.</div><div id="ptl"></div></div>
   <div id="p-up" class="pg hide"><div class="card upute">
-   <p class="mu">Upute za radnike · ažurirano 11.11.2026.</p>
+   <p class="mu">Upute za radnike · ažurirano 2.12.2026.</p>
    <div class="uh" data-h="hm">
    <h3>Prijava</h3>
    <ul><li>Otvorite adresu aplikacije koju ste dobili e-mailom i upišite korisničko ime i lozinku.</li>
@@ -276,7 +276,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <div class="uh" data-h="ev">
    <h3>EVIDENCIJA RADNOG VREMENA</h3>
    <ul><li><b>Fond sati</b> – koliko sati treba odraditi u mjesecu (radni dani × 8 h) i koliko ste upisali.</li>
-   <li><b>Sati za slobodan dan</b> – vaše trenutno stanje (vidi dio Slobodni dan).</li>
+   <li><b>Sati za slobodan dan</b> – vaše trenutno stanje (vidi dio Slobodni dan). Uračunati su i sati preneseni iz prošlog mjeseca: ispod piše koliko je preneseno, koliko ste dobili ovaj mjesec (1 h za svaki dan s 9 h ili više) i koliko je otišlo na slobodne dane, a za prošle mjesece i koliko je preneseno u sljedeći mjesec.</li>
    <li>Četiri gumba vode na stranice <b>ŠIHTERICA</b>, <b>GODIŠNJI</b>, <b>SLOBODNI DAN</b> i <b>IZVJEŠTAJI</b>. Gumb s kućicom gore desno s tih stranica vraća vas na Evidenciju radnog vremena, a odatle na početnu stranicu.</li></ul>
    </div>
    <div class="uh" data-h="sh">
@@ -316,7 +316,8 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <div class="uh" data-h="iz">
    <h3>IZVJEŠTAJI</h3>
    <ul><li>Odaberite razdoblje (mjesec ili cijela godina) i karticu: Radni sati, Slobodni dani, Bolovanje ili Godišnji odmor.</li>
-   <li><b>Spremi kao PDF</b> sprema izvještaj za odabrano razdoblje na vaš uređaj (Android: Preuzimanja; iPhone: Dijeli → Spremi u Datoteke).</li></ul>
+   <li><b>Spremi kao PDF</b> sprema izvještaj za odabrano razdoblje na vaš uređaj (Android: Preuzimanja; iPhone: Dijeli → Spremi u Datoteke).</li>
+   <li><b>Moja šihterica (PDF)</b> – odaberite mjesec i otvorite svoju šihtericu, istu kakvu vidi administrator (sati po gradilištima i danima, slobodni dani, prijenosi, redovni rad, fond i prekovremeni). Otvara se u aplikaciji, a gumbom Preuzmi je spremate.</li></ul>
    </div>
    <div class="uh" data-h="hm">
    <h3>Odjava i pomoć</h3>
@@ -332,6 +333,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <div class="gt" id="izt"><button data-t="h" class="on">Radni sati</button><button data-t="s">Slobodni dani</button><button data-t="b">Bolovanje</button><button data-t="g">Godišnji odmor</button></div>
    <div id="izo" class="wrap"></div>
    <button class="big" id="izpdf" style="margin-top:12px">Spremi kao PDF</button><div class="mu" style="margin-top:4px">PDF sadrži radne sate, slobodne dane, bolovanje i godišnji odmor za odabrano razdoblje.</div></div>
+  <div class="card"><b>Moja šihterica (PDF)</b><div class="mu">Šihterica kakvu vidi administrator: sati po gradilištima i danima, slobodni dani, prijenosi, redovni rad, fond i prekovremeni.</div><label for="shpm">Mjesec</label><input type="month" id="shpm"><button class="sm pri" id="shpb" style="width:100%;margin-top:10px">Prikaži šihtericu (PDF)</button></div>
   </div>
  </section>
  <section id="v-adm" class="hide">
@@ -751,7 +753,7 @@ function draw(){
  else if(!cl&&rq&&rq.status==='approved')t+=' Administrator je ponovno otvorio mjesec.';
  {const F=fondMe(zm),up=rd(mine().filter(e=>e.date.slice(0,7)===zm).reduce((a,e)=>a+e.hours,0)),f1=n=>String(n).replace('.',',');
   $('fond').classList.toggle('hide',me.role==='admin');
-  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div><div style="margin-top:6px"><b>Sati za slobodan dan: '+f1(bankFor(zm))+' h</b><div class="mu">Prijenos iz prošlog mjeseca (upisuje administrator): '+f1(prij[me.id+'|'+zm]||0)+' h. Počinje od nule svakog 1. u mjesecu. Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>'}
+  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div><div style="margin-top:6px"><b>Sati za slobodan dan: '+f1(bankFor(zm))+' h</b><div class="mu">'+sdInfo(zm,f1)+' Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>'}
 {const mm=slreq.filter(r=>r.uid===me.id).sort((a,b)=>b.ts-a.ts),low=bankFor(zm)<8,ap=mm.filter(r=>r.status==='approved'&&!r.entryId),op=mm.filter(r=>r.status==='open'),rj=mm.filter(r=>r.status==='rejected').slice(0,1),dd=x=>x.slice(8,10)+'.'+x.slice(5,7)+'.'+x.slice(0,4)+'.';
   $('szc').classList.toggle('hide',me.role==='admin'||!(low||ap.length||op.length||rj.length));
   $('szf').classList.toggle('hide',!low);if(!$('szd').value)$('szd').value=today();
@@ -913,6 +915,12 @@ const slOk=d=>slreq.some(r=>r.uid===me.id&&r.status==='approved'&&r.date===d&&(!
 /* stanje sati za slobodan dan: ručni prijenos u sljedeći mjesec ima prednost pred izračunom */
 const stanjeU=(uid,m,l)=>Object.prototype.hasOwnProperty.call(prOut,uid+'|'+m)?prOut[uid+'|'+m]:Core.bank(l,m,prij[uid+'|'+m]||0);
 const bankFor=m=>stanjeU(me.id,m,mine());
+/* raščlamba stanja sati za slobodan dan za radnika: preneseno iz prošlog mjeseca + ovaj mjesec (dani >= 9 h, − 8 h po slobodnom danu); za prošli mjesec i prijenos u sljedeći */
+const sdInfo=(m,f1)=>{const k=me.id+'|'+m,P=prij[k]||0,l=mine().filter(e=>e.date.slice(0,7)===m),day={};let sd=0;l.forEach(e=>{const v=e.vrsta||'Redovan rad';if(v==='Slobodan dan'){sd++;return}if(Core.NERAD.includes(v))return;day[e.date]=(day[e.date]||0)+(+e.hours||0)});
+ const plus=Object.values(day).filter(h=>h>=9).length,ny=+m.slice(0,4)+(m.slice(5)==='12'?1:0),nm=m.slice(5)==='12'?'01':String(+m.slice(5)+1).padStart(2,'0'),nx=me.id+'|'+ny+'-'+nm;
+ let t=Object.prototype.hasOwnProperty.call(prOut,k)?'Stanje je upisao administrator, a aplikacija od upisa dalje broji nove dane.':'Preneseno iz prošlog mjeseca: '+f1(P)+' h + ovaj mjesec: '+f1(plus)+' h (dani s 9 h ili više)'+(sd?' − '+f1(8*sd)+' h ('+sd+' slobodn'+(sd===1?'i dan':'a dana')+')':'')+'.';
+ if(m<today().slice(0,7))t+=' U sljedeći mjesec preneseno: '+f1(prij[nx]||0)+' h.';else t+=' Na kraju mjeseca stanje prelazi u sljedeći mjesec.';return t};
+/*MSIH*/function mojaSih(m){return fileOut('/api/moja-sihterica.pdf?month='+m+'&t='+Date.now(),'sihterica-'+m+'.pdf')}/*/MSIH*/
 function fillVrste(keep){const h=isHol($('datum').value),cur=keep||$('vrsta').value,ok=me.vrste.filter(v=>((($('datum').value||today())<=today())||NERAD.includes(v)||v===keep)&&(h||!Core.PRAZNIK_VRSTE.includes(v)||v===keep)&&(v!=='Godišnji odmor'||v===keep||godatumi.includes($('datum').value))&&(v!=='Slobodan dan'||v===keep||slOk($('datum').value)||bankFor(($('datum').value||today()).slice(0,7))>=8));
  opts($('vrsta'),ok,'','');$('vrsta').value=ok.includes(cur)?cur:ok.includes('Redovan rad')?'Redovan rad':ok.includes('Praktična nastava')?'Praktična nastava':ok[0];$('vn').textContent=me.nau?(h?'Taj je datum državni praznik u RH – ne morate ga upisivati.':''):h?'Taj je datum državni praznik u RH.':'Praznik i Rad na praznik moguće je odabrati samo na dan državnog praznika.';updVrsta()}
 function updVrsta(){const n=NERAD.includes($('vrsta').value),s=$('sati');$('grw').classList.toggle('hide',n);$('wrk').classList.toggle('hide',n);
@@ -1010,6 +1018,7 @@ async function fileOut(src,name){let b;
   try{name=m1?decodeURIComponent(m1[1]):m2?m2[1]:name}catch(e){}name=name.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/g,'d').replace(/Đ/g,'D').replace(/[^\w.\- ]+/g,'_')}catch(e){return toast('Preuzimanje nije uspjelo. Provjerite vezu.')}
  if(isPdf(b,name))return pdfShow(b,name);if(isMob())foShow(b,name);else blobSave(b,name)}
 function saveFile(name,data,mime){const b=new Blob([data],{type:mime});if(isPdf(b,name))return pdfShow(b,name);if(isMob())foShow(b,name);else blobSave(b,name)}
+$('shpb').onclick=()=>{const m=$('shpm').value;if(!/^\d{4}-\d{2}$/.test(m))return toast('Odaberite mjesec.');mojaSih(m)};
 $('izpdf').onclick=()=>{const mode=$('izp').value,m=$('izm').value;if(!m)return toast('Odaberite mjesec.');
  const lab=mode==='y'?m.slice(0,4)+'.':m.slice(5)+'.'+m.slice(0,4)+'.',blocks=[];['h','s','b','g'].forEach(t=>blocks.push(...htmlBlocks(izHtml(t))));
  const d=Core.pdf({title:'Izvještaj – '+me.name,info:['Razdoblje: '+(mode==='y'?'cijela godina ':'')+lab,'Izrađeno: '+new Date().toLocaleString('hr-HR')],footer:'TiDy Connect – '+me.name,blocks});
@@ -1216,7 +1225,7 @@ async function drawAdm(){
  {const dl=users.filter(u=>u.deleted);$('lu3w').classList.toggle('hide',!dl.length);$('lu3s').textContent='Izbrisani korisnici ('+dl.length+')';
   $('lu3').innerHTML=dl.map(u=>'<div class="dr"><div class="dt"><b>'+E(u.name)+'</b><div class="mu">'+(u.role==='admin'?'administrator':u.role==='vod'?'voditelj radova':u.nau?'naučnik':'korisnik')+' · izbrisan '+new Date(u.deleted).toLocaleDateString('hr-HR')+'</div></div><div class="ds"><button class="sm" data-pg2="'+E(u.id)+'" style="color:var(--er);border-color:var(--er)">Trajno obriši</button></div></div>').join('')}
 }
-$('rm').value=today().slice(0,7);$('zmj').value=today().slice(0,7);$('datum').value=today();
+$('rm').value=today().slice(0,7);$('zmj').value=today().slice(0,7);$('shpm').value=today().slice(0,7);$('datum').value=today();
 ['rm','fw','fs','fv'].forEach(i=>$(i).onchange=drawAdm);
 $('izv').onchange=async e=>{const o=e.target.closest('[data-po]');if(o){try{await api('PUT','prijenos',{uid:o.dataset.po,month:$('rm').value,kind:'out',value:o.value});toast(o.value===''?'Prijenos u sljedeći mjesec opet se računa automatski.':'Prijenos u sljedeći mjesec je spremljen.');await load()}catch(x){toast(x.message)}return}
  const i=e.target.closest('[data-pr]');if(!i)return;try{await api('PUT','prijenos',{uid:i.dataset.pr,month:$('rm').value,value:i.value});toast(i.value===''?'Prijenos iz prošlog mjeseca opet se preuzima automatski.':'Prijenos je spremljen.');await load()}catch(x){toast(x.message)}};

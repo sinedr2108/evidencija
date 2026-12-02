@@ -74,6 +74,7 @@ blk('EXPORT',"""async function doExport(kind){const m=$('rm').value;if(!/^\\d{4}
   const sl=kind==='sih'&&core().sihterice(m,f.uid);if(sl&&!sl.length){toast('Nema radnika za taj mjesec.');return}
   await d.save({filename:nm,data:kind==='sih'?Sihterica.build(SIHT,sl,Core.zip):kind==='xlsx'?core().xlsx(m,f,t):core().csv(m,kind,f,t)})}catch(e){toast('Preuzimanje nije uspjelo.')}}""")
 blk('BOOT',"showLogin();")
+rep("/*MSIH*/function mojaSih(m){return fileOut('/api/moja-sihterica.pdf?month='+m+'&t='+Date.now(),'sihterica-'+m+'.pdf')}/*/MSIH*/","function mojaSih(m){const sl=core().sihterice(m,me.id);if(!sl.length)return toast('Nema podataka za taj mjesec.');return pdfShow(new Blob([Core.sihPdf(sl,m,null)],{type:'application/pdf'}),'sihterica-'+m+'.pdf')}")
 # demo nema servera ni service workera: push obavijesti se ne nude
 rep("const pushOk=()=>'serviceWorker' in navigator","const pushOk=()=>false&&'serviceWorker' in navigator")
 rep("if(!adm)$('ptpub').innerHTML=pushHtml(1);","if(!adm)$('ptpub').classList.add('hide');")
