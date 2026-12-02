@@ -99,6 +99,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
     <button class="tile t-nm" data-pg="nm">NARUČI MATERIJAL</button>
     <button class="tile t-sv" data-pg="sv">SERVIS – RADNI NALOZI</button>
     <button class="tile t-al" data-pg="al">ALAT</button>
+    <button class="tile t-iz hide" data-pg="iz" data-nau="1">IZVJEŠTAJI</button>
    </div>
   </div>
   <div id="p-ev" class="pg hide">
@@ -317,6 +318,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <h3>IZVJEŠTAJI</h3>
    <ul><li>Odaberite razdoblje (mjesec ili cijela godina) i karticu: Radni sati, Slobodni dani, Bolovanje ili Godišnji odmor.</li>
    <li><b>Spremi kao PDF</b> sprema izvještaj za odabrano razdoblje na vaš uređaj (Android: Preuzimanja; iPhone: Dijeli → Spremi u Datoteke).</li>
+   <li><b>Naučnici</b> na početnoj imaju gumb IZVJEŠTAJI s Mojom šihtericom (PDF); kod njih nema sati za slobodan dan ni prekovremenih, svi sati su redovni rad.</li>
    <li><b>Moja šihterica (PDF)</b> – odaberite mjesec i otvorite svoju šihtericu, istu kakvu vidi administrator (sati po gradilištima i danima, slobodni dani, prijenosi, redovni rad, fond i prekovremeni). Otvara se u aplikaciji, a gumbom Preuzmi je spremate.</li></ul>
    </div>
    <div class="uh" data-h="hm">
@@ -736,8 +738,8 @@ const NERAD=Core.NERAD,rd=n=>Math.round(n*100)/100,dm=d=>d.slice(8,10)+'.'+d.sli
 function draw(){
  $('who').textContent=me.name+(me.full?' · administrator':me.vod?' · voditelj radova':me.pa?' · administracija: '+me.grp.map(g=>GRN[g]).join(', '):'');
  /* NAUČNIK: na početnoj samo ŠIHTERICA */
- {const nau=!!me.nau&&me.role!=='admin';$('terl').classList.toggle('hide',nau);$('teren').classList.toggle('hide',nau);
-  document.querySelectorAll('#hm [data-pg]').forEach(b=>{if(!b.dataset.pg0)b.dataset.pg0=b.dataset.pg;b.classList.toggle('hide',nau&&b.dataset.pg0!=='ev');b.dataset.pg=nau&&b.dataset.pg0==='ev'?'sh':b.dataset.pg0;if(b.dataset.pg0==='ev')b.textContent=nau?'ŠIHTERICA':'EVIDENCIJA RADNOG VREMENA'})}
+ {const nau=!!me.nau&&me.role!=='admin';$('terl').classList.toggle('hide',nau);$('izc').classList.toggle('hide',nau);$('teren').classList.toggle('hide',nau);
+  document.querySelectorAll('#hm [data-pg]').forEach(b=>{if(!b.dataset.pg0)b.dataset.pg0=b.dataset.pg;b.classList.toggle('hide',b.dataset.nau?!nau:nau&&b.dataset.pg0!=='ev');b.dataset.pg=nau&&b.dataset.pg0==='ev'?'sh':b.dataset.pg0;if(b.dataset.pg0==='ev')b.textContent=nau?'ŠIHTERICA':'EVIDENCIJA RADNOG VREMENA'})}
  $('avb').classList.toggle('hide',!me.prava.length||me.vod);$('avb').textContent=me.pa?'Radnički dio':'Administracija';
  tab=me.role==='admin'?'adm':'unos';$('tabs').innerHTML='';
  $('v-unos').classList.toggle('hide',tab!=='unos');$('v-adm').classList.toggle('hide',tab!=='adm');
@@ -753,7 +755,7 @@ function draw(){
  else if(!cl&&rq&&rq.status==='approved')t+=' Administrator je ponovno otvorio mjesec.';
  {const F=fondMe(zm),up=rd(mine().filter(e=>e.date.slice(0,7)===zm).reduce((a,e)=>a+e.hours,0)),f1=n=>String(n).replace('.',',');
   $('fond').classList.toggle('hide',me.role==='admin');
-  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div><div style="margin-top:6px"><b>Sati za slobodan dan: '+f1(bankFor(zm))+' h</b><div class="mu">'+sdInfo(zm,f1)+' Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>'}
+  $('fond').innerHTML='<b>Fond sati za '+zm.slice(5)+'.'+zm.slice(0,4)+'.: '+f1(F.sati)+' h</b><div class="mu">'+F.dani+' radnih dana (pon–pet, praznici na radni dan uključeni'+(F.bu?', bez '+F.bu+' dana'+' bez unosa':'')+') × '+F.dnevno+' h. Upisano: '+f1(up)+' h.</div>'+(me.nau?'':'<div style="margin-top:6px"><b>Sati za slobodan dan: '+f1(bankFor(zm))+' h</b><div class="mu">'+sdInfo(zm,f1)+' Za Slobodan dan potrebno je barem 8 h; dan s 9 h rada ili više donosi 1 h.</div></div>')}
 {const mm=slreq.filter(r=>r.uid===me.id).sort((a,b)=>b.ts-a.ts),low=bankFor(zm)<8,ap=mm.filter(r=>r.status==='approved'&&!r.entryId),op=mm.filter(r=>r.status==='open'),rj=mm.filter(r=>r.status==='rejected').slice(0,1),dd=x=>x.slice(8,10)+'.'+x.slice(5,7)+'.'+x.slice(0,4)+'.';
   $('szc').classList.toggle('hide',me.role==='admin'||!(low||ap.length||op.length||rj.length));
   $('szf').classList.toggle('hide',!low);if(!$('szd').value)$('szd').value=today();
@@ -782,7 +784,7 @@ let page='hm',upFrom='up',upBack='hm';const TIT={ev:'Evidencija radnog vremena',
 function applyPage(){const adm=me&&me.role==='admin',home=adm?'ahm':'hm';
  if(!adm&&page==='hm'&&!window._sp){const u=slreq.concat(gorq,reqs).filter(r=>r.uid===me.id&&r.status!=='open'&&!r.seen);if(u.length){window._sp=1;api('POST','seen').then(()=>u.forEach(r=>r.seen=Date.now())).catch(()=>{}).finally(()=>{window._sp=0})}}
  if(!TIT[page]||(adm!==(page[0]==='a'&&page!==undefined&&page.length===3)))page=home;
- if(!adm&&me.nau&&!['hm','sh','pt','up'].includes(page))page=home;
+ if(!adm&&me.nau&&!['hm','sh','pt','up','iz'].includes(page))page=home;
  if(adm&&!me.full){const need=PGF[page];if(need&&!(need==='ak'?me.ak:EVF.includes(need)?me.evf.includes(need):me.grp.includes(need)))page=home}
  if(adm)$('vod0').classList.toggle('hide',!(me.vod&&!me.grp.length&&!me.ak));
  if(adm)document.querySelectorAll('#ahm [data-pg]').forEach(b=>b.classList.toggle('hide',b.dataset.pg==='apo'?!me.evf.includes('po'):!me.grp.includes({aot:'ot',aev:'ev',aal:'al',anm:'nm',asv:'sv'}[b.dataset.pg])));

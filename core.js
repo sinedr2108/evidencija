@@ -189,7 +189,7 @@
       sites.forEach(st => { const t = sum(st.d); tot += t; rows.push({ l: st.name, d: st.d, t: st.name ? t : null }); });
       [['SLOBODNI DAN', s.sd], ['PRAZNIK', s.pr], ['GODIŠNJI', s.go], ['BOLOVANJE', s.bo]].forEach(([l, o]) => { const t = sum(o); tot += t; rows.push({ l, d: o, t: Object.keys(o || {}).length ? t : null, sd: l === 'SLOBODNI DAN' }); });
       tot += +s.prijenos || 0; tot -= +s.prijenosOut || 0; tot = r2(tot);
-      const ot = tot - (s.fond || 0) < 1 ? 0 : r2(tot - (s.fond || 0));
+      const ot = s.fond === null || s.fond === undefined || tot - s.fond < 1 ? 0 : r2(tot - s.fond); /* naučnik: svi sati su redovni rad */
       rows.push({ l: 'PRIJENOS SATI IZ PROŠLOG MJESECA:', t: s.prijenos ? s.prijenos : null, sum: 1 }, { l: 'PRIJENOS SATI U SLIJEDEĆI MJESEC:', t: s.prijenosOut ? s.prijenosOut : null, sum: 1 },
         { l: 'REDOVNI RAD', t: tot, sum: 1, b: 1 }, { l: 'FOND SATI ZA MJESEC', t: s.fond === null || s.fond === undefined ? null : s.fond, sum: 1 }, { l: 'PREKOVREMENI SATI', t: ot, sum: 1, b: 1 },
         { l: 'TOPLI OBROK (VLASTITI TROŠAK)', d: s.obrok, t: sum(s.obrok) }, { l: 'TERENSKI DODATAK', d: s.teren, t: sum(s.teren) });
@@ -847,9 +847,9 @@
       const list = Object.values(rows).map(r => {
         const v = Object.fromEntries(Object.entries(r.v).map(([k, x]) => [k, r2(x)]));
         /* kao u šihterici: REDOVNI RAD = svi sati + prijenos iz prošlog − prijenos u sljedeći mjesec; PREKOVREMENI = redovni rad − fond (ako je barem 1 h) */
-        const pin = pr(r.uid, month), pout = prOut(r.uid, month).v, red = r2(r.h + pin - pout), u = db.users.find(x => x.id === r.uid) || {}, nr = fondU(r.uid, month).sati, fs = u.nau ? 0 : nr;
-        return { uid: r.uid, name: r.name, h: r2(r.h), redovni: applies ? red : null, ot: applies ? (red - fs < 1 ? 0 : r2(red - fs)) : r2(r.ot), otDan: r2(r.ot), pren: applies ? om.trans[r.uid + '|' + month] || 0 : 0, t: r.t, m: r.m, v, days: r.days.size, closed: db.closed.includes(r.uid + '|' + month),
-          prijenos: pr(r.uid, month), prRucno: hasK(db.prijenos, r.uid + '|' + month), bank: stanje(r.uid, month), out: prOut(r.uid, month).v, outRucno: prOut(r.uid, month).rucno, norma: applies ? nr : null, fondBu: applies ? fondU(r.uid, month).bu : 0, razlika: applies ? r2(r2(r.h) - nr) : null };
+        const u = db.users.find(x => x.id === r.uid) || {}, pin = u.nau ? 0 : pr(r.uid, month), pout = u.nau ? 0 : prOut(r.uid, month).v, red = r2(r.h + pin - pout), nr = fondU(r.uid, month).sati, fs = u.nau ? red : nr; /* naučnik: nema sati za slobodan dan ni prekovremenih, sve je redovni rad */
+        return { uid: r.uid, name: r.name, h: r2(r.h), redovni: applies ? red : null, ot: u.nau ? 0 : applies ? (red - fs < 1 ? 0 : r2(red - fs)) : r2(r.ot), otDan: u.nau ? 0 : r2(r.ot), pren: applies ? om.trans[r.uid + '|' + month] || 0 : 0, t: r.t, m: r.m, v, days: r.days.size, closed: db.closed.includes(r.uid + '|' + month),
+          prijenos: u.nau ? 0 : pr(r.uid, month), prRucno: hasK(db.prijenos, r.uid + '|' + month), bank: u.nau ? 0 : stanje(r.uid, month), out: u.nau ? 0 : prOut(r.uid, month).v, outRucno: prOut(r.uid, month).rucno, norma: applies ? nr : null, fondBu: applies ? fondU(r.uid, month).bu : 0, razlika: applies ? r2(r2(r.h) - nr) : null };
       }).sort((a, b) => a.name.localeCompare(b.name, 'hr'));
       return { cols, vrste: VRSTE, list, norma: { dani: wd, dnevna: dn, sati: norma, applies } };
     }
@@ -992,7 +992,7 @@
       const ids = new Set(E.map(e => e.uid)); db.users.filter(u => u.role === 'user' && !u.deleted && !u.disabled && (!uid || u.id === uid)).forEach(u => ids.add(u.id));
       const add = (o, d, h) => { o[d] = r2((o[d] || 0) + h); };
       return [...ids].map(id => {
-        const u = db.users.find(x => x.id === id) || {}, s = { name: nameOf(id), mjesec: MJESECI[m - 1] + ' ' + y + '.', dana: new Date(Date.UTC(y, m, 0)).getUTCDate(), sites: [], sd: {}, pr: {}, go: {}, bo: {}, obrok: {}, teren: {}, prijenos: pr(id, month), prijenosOut: prOut(id, month).v, fond: u.nau ? null : fondU(id, month).sati };
+        const u = db.users.find(x => x.id === id) || {}, s = { name: nameOf(id), mjesec: MJESECI[m - 1] + ' ' + y + '.', dana: new Date(Date.UTC(y, m, 0)).getUTCDate(), sites: [], sd: {}, pr: {}, go: {}, bo: {}, obrok: {}, teren: {}, prijenos: u.nau ? 0 : pr(id, month), prijenosOut: u.nau ? 0 : prOut(id, month).v, fond: u.nau ? null : fondU(id, month).sati };
         const st = {};
         E.filter(e => e.uid === id).sort((a, b) => a.date < b.date ? -1 : 1).forEach(e => {
           const d = +e.date.slice(8, 10), v = vr(e);

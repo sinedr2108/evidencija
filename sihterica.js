@@ -39,7 +39,7 @@
     tot = r2(tot);
     x = cell(x, 'AI29', { f: 'SUM(AI12:AI27)-AI28', v: tot });
     if (s.fond !== null && s.fond !== undefined) x = cell(x, 'D30', s.fond);
-    const ot = tot - (s.fond || 0) < 1 ? 0 : r2(tot - (s.fond || 0));
+    const ot = s.fond === null || s.fond === undefined || tot - s.fond < 1 ? 0 : r2(tot - s.fond); /* naučnik: svi sati su redovni rad */
     x = cell(x, 'AI30', { f: 'IF((AI29-D30)<1, 0, AI29-D30)', v: ot });
     for (const d of Object.keys(s.obrok || {})) x = cell(x, DAN(+d) + '31', s.obrok[d]);
     for (const d of Object.keys(s.teren || {})) x = cell(x, DAN(+d) + '32', s.teren[d]);
