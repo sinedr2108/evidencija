@@ -169,8 +169,10 @@
     const num = n => { n = r2(+n || 0); return String(n).replace('.', ','); };
     const sum = o => r2(Object.values(o || {}).reduce((a, x) => a + (+x || 0), 0));
     let lk = -1; if (logo) { const z = jpgSize(logo); if (z) { lk = 0; imgs.push({ d: logo, pw: z.w, ph: z.h, cs: z.c }); } }
-    list.forEach(s => {
-      const ops = []; pages.push(ops);
+    /* više od 10 gradilišta: nastavak na sljedećoj stranici (ponovljeno zaglavlje i dani), zbrojevi samo na zadnjoj */
+    const parts = []; list.forEach(s => { const n = Math.max(1, Math.ceil(s.sites.length / 10)); for (let k = 0; k < n; k++) parts.push({ s, from: k * 10, part: k + 1, of: n }); });
+    parts.forEach(({ s, from, part, of }) => {
+      const ops = [], last = part === of; pages.push(ops);
       const fill = (x, y, w, h, c) => ops.push(c + ' rg ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' ' + w.toFixed(1) + ' ' + h.toFixed(1) + ' re f');
       const text = (x, y, t, size, bold, col) => ops.push((col || '0 g') + ' BT /' + (bold ? 'F2' : 'F1') + ' ' + size + ' Tf ' + x.toFixed(1) + ' ' + y.toFixed(1) + ' Td ' + pStr(t) + ' Tj ET');
       const ctext = (x, w, y, t, size, bold, col) => text(x + (w - pW(t, size, bold)) / 2, y, t, size, bold, col);
@@ -178,21 +180,23 @@
       let y = H - M;
       if (lk >= 0) { const im = imgs[lk], lh = 40, lw = Math.min(160, lh * im.pw / im.ph); ops.push('q ' + lw.toFixed(1) + ' 0 0 ' + (lw * im.ph / im.pw).toFixed(1) + ' ' + M + ' ' + (y - lw * im.ph / im.pw).toFixed(1) + ' cm /Im0 Do Q'); }
       ctext(M, W - 2 * M, y - 18, 'EVIDENCIJA RADNOG VREMENA', 15, true);
-      y -= 58; text(M, y, 'IME I PREZIME:', 9, false, '0.42 g'); text(M + 74, y, fit(s.name, 330, 12, true), 12, true);
+      y -= 58; text(M, y, 'IME I PREZIME:', 9, false, '0.42 g'); text(M + 74, y, fit(s.name + (of > 1 ? ' (stranica ' + part + '/' + of + ')' : ''), 330, 12, true), 12, true);
       const mw = pW(s.mjesec, 12, true); text(W - M - mw - 92, y, 'MJESEC I GODINA:', 9, false, '0.42 g'); text(W - M - mw, y, s.mjesec, 12, true);
       y -= 10;
       const xD = d => M + LW + (d - 1) * DW, xT = M + LW + 31 * DW, rows = [];
       const wk = d => { const w = new Date(Date.UTC(y0, m0 - 1, d)).getUTCDay(); return w === 0 || w === 6 || hol.has(month + '-' + pad(d)); };
       let tot = 0;
-      const sites = s.sites.slice(0, 10); while (sites.length < 10) sites.push({ name: '', d: {} });
+      const sites = s.sites.slice(from, from + 10); while (sites.length < 10) sites.push({ name: '', d: {} }); s.sites.slice(0, from).forEach(st => { tot += sum(st.d); });
       rows.push({ k: 'dan' }, { k: 'tj' }, { k: 'hdr', l: 'NAZIV GRADILIŠTA' });
       sites.forEach(st => { const t = sum(st.d); tot += t; rows.push({ l: st.name, d: st.d, t: st.name ? t : null }); });
+      if (last) {
       [['SLOBODNI DAN', s.sd], ['PRAZNIK', s.pr], ['GODIŠNJI', s.go], ['BOLOVANJE', s.bo]].forEach(([l, o]) => { const t = sum(o); tot += t; rows.push({ l, d: o, t: Object.keys(o || {}).length ? t : null, sd: l === 'SLOBODNI DAN' }); });
       tot += +s.prijenos || 0; tot -= +s.prijenosOut || 0; tot = r2(tot);
       const ot = s.fond === null || s.fond === undefined || tot - s.fond < 1 ? 0 : r2(tot - s.fond); /* naučnik: svi sati su redovni rad */
       rows.push({ l: 'PRIJENOS SATI IZ PROŠLOG MJESECA:', t: s.prijenos ? s.prijenos : null, sum: 1 }, { l: 'PRIJENOS SATI U SLIJEDEĆI MJESEC:', t: s.prijenosOut ? s.prijenosOut : null, sum: 1 },
         { l: 'REDOVNI RAD', t: tot, sum: 1, b: 1 }, { l: 'FOND SATI ZA MJESEC', t: s.fond === null || s.fond === undefined ? null : s.fond, sum: 1 }, { l: 'PREKOVREMENI SATI', t: ot, sum: 1, b: 1 },
         { l: 'TOPLI OBROK (VLASTITI TROŠAK)', d: s.obrok, t: sum(s.obrok) }, { l: 'TERENSKI DODATAK', d: s.teren, t: sum(s.teren) });
+      }
       const top = y;
       /* pozadine: vikendi i praznici sivo, slobodni dani crveno, dani izvan mjeseca tamnije */
       for (let d = 1; d <= 31; d++) { const x = xD(d), h = rows.length * RH;
@@ -1004,8 +1008,8 @@
           if (e.meal && e.meal.toLocaleLowerCase('hr') === 'vlastiti trošak') s.obrok[d] = 1;
           if (e.teren) s.teren[d] = 1;
         });
-        let sl = Object.entries(st).map(([name, dd]) => ({ name, d: dd }));
-        if (sl.length > 10) { const o = {}; sl.slice(9).forEach(x => Object.entries(x.d).forEach(([d, h]) => add(o, d, h))); sl = sl.slice(0, 9).concat([{ name: 'OSTALA GRADILIŠTA', d: o }]); }
+        const sl = Object.entries(st).map(([name, dd]) => ({ name, d: dd }));
+        /* svako gradilište u svom retku; više od 10 gradilišta nastavlja se na sljedećem listu/stranici (sihterica.js, sihPdf) */
         s.sites = sl;
         return s;
       }).sort((a, b) => a.name.localeCompare(b.name, 'hr'));

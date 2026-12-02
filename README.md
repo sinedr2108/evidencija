@@ -34,6 +34,7 @@ Lozinke putuju mrežom, zato koristite HTTPS: IIS s *URL Rewrite + ARR* kao reve
 Svi podaci su u jednoj datoteci: `data\db.json`. Kopirajte je redovito (npr. Task Scheduler jednom dnevno).
 
 ## 6. Novosti u izvještajima
+- **Šihterica: svako gradilište u svom retku** (2.12.2026.): više se ne spajaju gradilišta iznad 10 u „OSTALA GRADILIŠTA”; Excel dobiva nastavni list „Ime (2)”, PDF nastavnu stranicu (po 10 gradilišta), a zbrojevi (REDOVNI RAD zbraja i prethodne listove), slobodni dani, prijenosi, fond, prekovremeni, topli obrok i teren su na zadnjem.
 - **Radnici: prijenos i vlastita šihterica** (2.12.2026., bez promjene podataka): kartica Sati za slobodan dan kod radnika prikazuje raščlambu (preneseno iz prošlog mjeseca + ovaj mjesec − slobodni dani, za prošle mjesece i prijenos u sljedeći), bez zastarjelog teksta „počinje od nule”; u radnikovim Izvještajima je **Moja šihterica (PDF)** s odabirom mjeseca (samo vlastita, ruta /api/moja-sihterica.pdf).
 - **Naučnici** (2.12.2026.): svi sati su redovni rad – bez sati za slobodan dan, prijenosa i prekovremenih (izvještaj, Excel i šihterice); na početnoj imaju IZVJEŠTAJI samo s Mojom šihtericom (PDF).
 - **Ispravak nadopune do fonda** (2.12.2026., bez promjene podataka): 9. sat dana s 9 h ili više koji je ujedno prekovremeni (petak, vikend, rad na praznik) više se ne broji dvaput (u sati za slobodan dan i u prekovremene), pa radnik koji je odradio točno fond ne gubi sat iz prijenosa u sljedeći mjesec.
