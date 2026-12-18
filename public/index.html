@@ -108,7 +108,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
     <button class="tile t-sl" data-pg="sl">SLOBODNI DAN</button><button class="tile t-iz" data-pg="iz">IZVJEŠTAJI</button>
    </div>
   </div>
-  <div id="p-ot" class="pg hide"><div class="card" style="border-top:5px solid #ea580c"><div class="shh" style="color:#ea580c">FOTOGRAFIRAJ I POŠALJI</div>
+  <div id="p-ot" class="pg hide"><div class="card" id="otf" style="border-top:5px solid #ea580c"><div class="shh" style="color:#ea580c">FOTOGRAFIRAJ I POŠALJI</div>
    <input type="file" id="otc" accept="image/*" capture="environment" class="hide"><input type="file" id="otg" accept="image/*" multiple class="hide">
    <button class="big" id="otcb" style="background:#ea580c;color:#fff">FOTOGRAFIRAJ OTPREMNICU</button><button class="sm" id="otgb" style="width:100%;margin-top:8px">Odaberi iz galerije</button>
    <div class="mu" style="margin-top:6px">Ako otpremnica ima više stranica, fotografirajte svaku (najviše 10).</div>
@@ -498,7 +498,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <h2>Poslane poruke</h2><div id="pl"></div>
   </div>
   <div id="p-aup" class="pg hide"><div class="card upute">
-   <p class="mu">Upute za administratore · ažurirano 2.12.2026.</p>
+   <p class="mu">Upute za administratore · ažurirano 18.12.2026.</p>
    <div class="uh" data-h="ahm">
    <h3>Početna stranica</h3>
    <ul><li>Na vrhu su <b>zahtjevi na čekanju</b>: slobodan dan, godišnji odmor, ponovno otvaranje mjeseca i novo gradilište. Svaki prihvatite ili odbijte, po želji s napomenom. Radnik odluku odmah vidi na svojoj početnoj stranici i u pošti.</li>
@@ -527,7 +527,8 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    </div>
    <div class="uh" data-h="aot">
    <h3>OTPREMNICE</h3>
-   <ul><li>Svaka fotografija prikazuje se zasebno u A4 okviru, a ispod piše tko ju je poslao i kada, gradilište, datum otpremnice i napomena. Klik na fotografiju otvara je u pregledu unutar aplikacije (<b>Povećaj</b>, <b>Preuzmi</b>, <b>✕ Natrag</b>).</li>
+   <ul><li><b>+ Dodaj otpremnicu</b> (na vrhu stranice) otvara isti obrazac kao kod radnika: fotografirajte otpremnicu ili je odaberite iz galerije (do 10 stranica), odaberite gradilište i datum, po želji upišite napomenu i pošaljite. Otpremnica se pojavi na popisu, a kao pošiljatelj piše vaše ime.</li>
+   <li>Svaka fotografija prikazuje se zasebno u A4 okviru, a ispod piše tko ju je poslao i kada, gradilište, datum otpremnice i napomena. Klik na fotografiju otvara je u pregledu unutar aplikacije (<b>Povećaj</b>, <b>Preuzmi</b>, <b>✕ Natrag</b>).</li>
    <li><b>Filteri</b>: datum otpremnice od–do te višestruki odabir gradilišta i pošiljatelja (označite jedno ili više). <b>Poništi filtere</b> vraća sve.</li>
    <li><b>Promijeni gradilište</b>: odaberite gradilište s popisa ili <i>+ Upiši novo gradilište…</i>. Ručno upisano gradilište vrijedi samo u Otpremnicama i ne pojavljuje se radnicima u šihterici. Radnik vidi da ste promijenili gradilište.</li>
    <li><b>Zatraži objašnjenje</b>: upišite pitanje. Radnik dobiva obavijest i odgovara ispod otpremnice, a pitanje i odgovor vidite ispod fotografije.</li>
@@ -642,7 +643,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <div id="aupall" style="margin-top:16px"><button class="sm" id="aupa">Sve upute</button></div>
   </div></div>
   <div id="p-akt" class="pg hide"><div class="card" id="aks"></div><div class="mu" style="margin:4px 0 8px">Radnje radnika od zadnjeg pokretanja servera, najnovije na vrhu (najviše 300).</div><div id="akl"></div></div>
-  <div id="p-aot" class="pg hide"><div class="card">
+  <div id="p-aot" class="pg hide"><button class="sm pri" id="otab" style="width:100%;margin-bottom:10px">+ Dodaj otpremnicu</button><div class="card">
    <div class="grid3" style="grid-template-columns:1fr 1fr;gap:8px"><div><label for="aod1">Datum otpremnice od</label><input type="date" id="aod1"></div><div><label for="aod2">do</label><input type="date" id="aod2"></div></div>
    <div class="grid3" style="grid-template-columns:1fr 1fr;gap:8px"><div><label>Gradilište</label><details class="ms"><summary id="aoss"></summary><div id="aosl"></div></details></div><div><label>Poslao</label><details class="ms"><summary id="aows"></summary><div id="aowl"></div></details></div></div>
    <button class="sm" id="aox" style="margin-top:10px">Poništi filtere</button>
@@ -830,11 +831,13 @@ const otItem=x=>{const o=x.o,f=x.f,qs=o.pitanja.filter(q=>q.f===f),k=o.id+'|'+f,
  +qs.map(q=>'<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:var(--bg);font-size:14px"><div><b>Pitanje</b> <span class="mu">'+otTs(q.ts)+'</span>: '+E(q.text)+'</div><div>'+(q.answer?'<b>Odgovor</b> <span class="mu">'+otTs(q.answerTs)+'</span>: '+E(q.answer):'<i class="mu">čeka odgovor radnika</i>')+'</div></div>').join('')
  +(ed?'<div class="otedit" style="margin-top:8px"><select id="oes">'+otSites.map(s=>'<option'+(s===x.site?' selected':'')+'>'+E(s)+'</option>').join('')+'<option value="__new">+ Upiši novo gradilište…</option></select><input id="oen" class="hide" maxlength="100" placeholder="Naziv (vrijedi samo u Otpremnicama)" style="margin-top:6px"><div class="fl" style="margin-top:6px"><button class="sm pri" data-oes="'+E(k)+'">Spremi</button><button class="sm" data-oec="1">Odustani</button></div></div>':'')
  +'<div class="fl" style="flex-wrap:wrap;margin-top:8px"><button class="sm" data-oe="'+E(k)+'">Promijeni gradilište</button><button class="sm" data-oq="'+E(k)+'">Zatraži objašnjenje</button><a class="sm" style="text-decoration:none" href="'+fotoDl(f)+'" data-fdl="'+E(fotoDl(f))+'" data-fdn="otpremnica.jpg" download>Preuzmi</a><button class="sm" data-otx="'+E(o.id)+'">Obriši otpremnicu</button></div></div>'};
-async function drawOt(){const adm=me.role==='admin';
- if(!adm){opts($('ots'),me.sites,'<option value="">– odaberite gradilište –</option>','<option value="__admin__">Odluka administratora</option>');if(!$('otd').value)$('otd').value=today();$('otd').max=today();
+async function drawOt(){const adm=me.role==='admin',inA=page==='aot',F=$('otf');
+ /* administrator dodaje otpremnicu istim obrascem kao radnik: obrazac se premjesti na stranicu Otpremnice (admin) ispod gumba + Dodaj otpremnicu */
+ if(inA&&F.parentNode!==$('p-aot')){$('otab').after(F);F.classList.add('hide')}else if(page==='ot'&&F.parentNode!==$('p-ot'))$('p-ot').prepend(F);
+ if(!adm||inA){opts($('ots'),me.sites,'<option value="">– odaberite gradilište –</option>',inA?'':'<option value="__admin__">Odluka administratora</option>');if(!$('otd').value)$('otd').value=today();$('otd').max=today();
   $('otth').innerHTML=otPend.map((d,i)=>'<span style="position:relative"><img src="'+d+'" alt="" style="width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--bd)"><button class="x" data-otp="'+i+'" aria-label="Makni" style="position:absolute;top:-8px;right:-8px;width:30px;height:30px;font-size:16px">✕</button></span>').join('');
   $('otsb').disabled=!otPend.length}
- else if(!$('aod1').value&&!$('aod2').value)$('aod1').value=today().slice(0,8)+'01';
+ if(adm&&!$('aod1').value&&!$('aod2').value)$('aod1').value=today().slice(0,8)+'01';
  let r;try{r=await api('GET','otpremnice'+(adm?'?adm=1&od='+$('aod1').value+'&do='+$('aod2').value:''))}catch(e){return}otList=r.list;otSites=r.sites;
  if(!adm){const keep={};document.querySelectorAll('#otl input[id^="oa_"]').forEach(i=>{if(i.value)keep[i.id]=i.value});
   $('otl').innerHTML=otList.length?otList.map(otCard).join(''):'<div class="card mu">Još niste poslali nijednu otpremnicu.</div>';for(const k in keep)if($(k))$(k).value=keep[k];return}
@@ -847,6 +850,7 @@ async function otAdd(files){$('otm').textContent='';try{for(const f of files){if
 $('otcb').onclick=()=>$('otc').click();$('otgb').onclick=()=>$('otg').click();
 $('otc').onchange=e=>{otAdd([...e.target.files]);e.target.value=''};$('otg').onchange=e=>{otAdd([...e.target.files]);e.target.value=''};
 $('otth').onclick=e=>{const b=e.target.closest('[data-otp]');if(b){otPend.splice(+b.dataset.otp,1);drawOt()}};
+$('otab').onclick=()=>{const F=$('otf');F.classList.toggle('hide');$('otab').textContent=F.classList.contains('hide')?'+ Dodaj otpremnicu':'Zatvori obrazac';drawOt()};
 $('otsb').onclick=async()=>{const site=$('ots').value,date=$('otd').value;if(!otPend.length)return say('otm','Fotografirajte otpremnicu.');if(!site)return say('otm','Odaberite gradilište ili „Odluka administratora”.');
  const B=$('otsb');B.disabled=true;try{const files=[];for(let i=0;i<otPend.length;i++){B.textContent='Šaljem '+(i+1)+'/'+otPend.length+'…';files.push((await api('POST','otpremnice/foto',{data:otPend[i]})).f)}
   await api('POST','otpremnice',{site,date,note:$('otn').value,files});otPend=[];$('otn').value='';say('otm','Otpremnica je poslana.',1);await load()}

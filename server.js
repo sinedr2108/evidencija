@@ -111,6 +111,8 @@ const pravaOf=u=>u.role==='vod'?FUNK.filter(g=>can(u,g)):u.role==='user'?GRUPE.f
 const uloga=r=>r==='admin'||r==='vod'?r:'user';
 /* naučnik je radnik (role 'user') s oznakom nau; u API-ju korisnika uloga 'nau' */
 const noNau=c=>c.u.nau&&(c.send(403,{e:'Naučnik koristi samo šihtericu.'}),true);
+/* otpremnicu šalju radnici, a od 18.12.2026. i administratori te svi s pravom na Otpremnice */
+const noOtp=c=>c.u.role!=='user'&&!can(c.u,'ot')&&(c.send(403,{e:'Nemate pravo slati otpremnice.'}),true);
 const noAdm=c=>c.u.role!=='user'&&(c.send(403,{e:c.u.role==='vod'?'Voditelj radova ne unosi radno vrijeme.':'Administratori ne unose radno vrijeme.'}),true);
 const valid=m=>/^\d{4}-\d{2}$/.test(m||'');
 const fails={};
@@ -330,10 +332,10 @@ R('DELETE','/api/inbox/:k/:id',1,c=>{if(!core.inboxHide(c.u.id,c.p[0],c.p[1]))re
    datoteka u data/otpremnice, a zapis otpremnice s popisom datoteka u bazu. */
 const OTP=path.join(DIR,'otpremnice');fs.mkdirSync(OTP,{recursive:true});
 const otpPath=f=>path.join(OTP,f);
-R('POST','/api/otpremnice/foto',1,c=>{if(noAdm(c)||noNau(c))return;const m=/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(c.b.data||''));
+R('POST','/api/otpremnice/foto',1,c=>{if(noOtp(c)||noNau(c))return;const m=/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(String(c.b.data||''));
   const buf=m&&Buffer.from(m[1],'base64');if(!buf||buf.length<500||buf[0]!==0xFF||buf[1]!==0xD8)return c.send(400,{e:'Neispravna fotografija.'});
   const f='u-'+core.otpKey(c.u.id)+'-'+crypto.randomBytes(8).toString('hex')+'.jpg';fs.writeFileSync(otpPath(f),buf);c.send(200,{f})});
-R('POST','/api/otpremnice',1,c=>{if(noAdm(c)||noNau(c))return;const o=core.otpCheck(c.u,c.b,f=>fs.existsSync(otpPath(f)));if(typeof o==='string')return c.send(400,{e:o});
+R('POST','/api/otpremnice',1,c=>{if(noOtp(c)||noNau(c))return;const o=core.otpCheck(c.u,c.b,f=>fs.existsSync(otpPath(f)));if(typeof o==='string')return c.send(400,{e:o});
   db.otpremnice.push(o);save();c.send(200,{ok:1})});
 const ymdOk=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'');
 R('GET','/api/otpremnice',1,c=>{const adm=can(c.u,'ot')&&(c.u.role==='admin'||!!c.q.adm);c.send(200,{list:core.otpList(c.u,ymdOk(c.q.od)?c.q.od:'',ymdOk(c.q.do)?c.q.do:'',adm),sites:adm?core.otpSitesAll():[]})});
