@@ -12,7 +12,7 @@ const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+
    db.version je verzija oblika podataka. Nova verzija aplikacije nikad ne briše ni ne preimenuje postojeće podatke,
    nego ih po potrebi nadogradi kroz MIGRATIONS (svaka se izvodi točno jednom, redom). Prije svake nadogradnje
    i pri svakom pokretanju sprema se kopija u data/backup. Starija verzija aplikacije odbija raditi s novijim podacima. */
-const DATA_VERSION=22;
+const DATA_VERSION=23;
 const MIGRATIONS={
   1:d=>{ /* početna verzija: osiguraj sve zbirke koje su dodavane tijekom razvoja */
     for(const k of ['users','entries','closed','sites','requests','slreq','gorq','obav'])if(!Array.isArray(d[k]))d[k]=[];
@@ -46,6 +46,7 @@ const MIGRATIONS={
   20:d=>{ /* DANI BEZ UNOSA: administrator radniku označi dan za koji se ništa ne upisuje {id,uid,date,note,ts,by} */ if(!Array.isArray(d.bezUnosa))d.bezUnosa=[] },
   21:d=>{ /* PRIVICI U OBAVIJESTIMA RADNICIMA: poruke[].files=[{f,name,size}], datoteke u data/poruke */ (d.poruke||[]).forEach(p=>{if(!Array.isArray(p.files))p.files=[]}) },
   22:d=>{ /* RUČNO STANJE SATI ZA SLOBODAN DAN: vrijeme upisa {uid|mjesec: ts}; postojeći ručni upisi uneseni su prvog dana u mjesecu (Denis 19.11.2026.), pa vrijede od početka tog mjeseca */ if(!d.prijenosOutTs||typeof d.prijenosOutTs!=='object')d.prijenosOutTs={};Object.keys(d.prijenosOut||{}).forEach(k=>{const m=k.split('|')[1]||'';if(!d.prijenosOutTs[k]&&/^\d{4}-\d{2}$/.test(m))d.prijenosOutTs[k]=new Date(+m.slice(0,4),+m.slice(5,7)-1,1).getTime()}) },
+  23:d=>{ /* NAJBOLJI DJELATNIK – TAJNO GLASANJE: postavke (db.glas), tko je glasao (db.glasali) i zbroj glasova po kandidatu (db.glasovi), odvojeno i bez veze */ require('./glasanje.js').migracija(d) },
 };
 const BK=path.join(DIR,'backup');
 const stamp=()=>new Date().toISOString().replace(/[-:]/g,'').replace('T','-').slice(0,13);
@@ -63,6 +64,7 @@ function addUser(name,username,pw,role,email){const salt=crypto.randomBytes(16).
 if(!db.users.length){const pw=process.env.ADMIN_PASS||crypto.randomBytes(5).toString('hex'),un=process.env.ADMIN_USER||'admin';addUser('Administrator',un,pw,'admin','');save();console.log('Prvi administrator: '+un+' / '+pw)}
 
 const Core=require('./core.js'),core=Core(db);
+const Glas=require('./glasanje.js')(db);
 const {VRSTE,NERAD,check,rec}=core;
 const strs=a=>[...new Set((Array.isArray(a)?a:[]).map(s=>String(s).trim()).filter(Boolean))];
 const pad=n=>String(n).padStart(2,'0');
@@ -193,7 +195,7 @@ R('POST','/api/login',0,c=>{
   c.send(200,{ok:1},{'Set-Cookie':'t='+sign(u.id)+'; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000'});
 });
 R('POST','/api/logout',0,c=>c.send(200,{ok:1},{'Set-Cookie':'t=; HttpOnly; Path=/; Max-Age=0'}));
-R('GET','/api/me',1,c=>c.send(200,{id:c.u.id,name:c.u.name,role:c.u.role,prava:pravaOf(c.u),nau:!!c.u.nau,sites:db.sites,meals:db.meals,vrste:core.vrsteOf(c.u)}));
+R('GET','/api/me',1,c=>{glTick();c.send(200,{glas:Glas.zaKorisnika(c.u),id:c.u.id,name:c.u.name,role:c.u.role,prava:pravaOf(c.u),nau:!!c.u.nau,sites:db.sites,meals:db.meals,vrste:core.vrsteOf(c.u)})});
 R('GET','/api/data',1,c=>{const a=c.u.role==='admin'||(!!c.q.adm&&can(c.u,'ev'));
   c.send(200,{entries:db.entries.filter(e=>a||e.uid===c.u.id).map(e=>({...e,vrsta:e.vrsta||'Redovan rad',name:core.nameOf(e.uid)})),closed:db.closed.filter(k=>a||k.startsWith(c.u.id+'|')),
     requests:db.requests.filter(r=>a?!r.adel:r.uid===c.u.id).map(r=>({...r,name:core.nameOf(r.uid)})),slreq:db.slreq.filter(q=>a?!q.adel:q.uid===c.u.id).map(q=>({...q,name:core.nameOf(q.uid)})),bezUnosa:db.bezUnosa.filter(x=>a||x.uid===c.u.id).map(x=>({...x,name:core.nameOf(x.uid)})),prijenos:core.prMap(a?db.users.filter(u=>u.role==='user').map(u=>u.id):[c.u.id],todayStr()),prOut:core.prOutMap(a?db.users.filter(u=>u.role==='user').map(u=>u.id):[c.u.id]),
@@ -201,6 +203,21 @@ R('GET','/api/data',1,c=>{const a=c.u.role==='admin'||(!!c.q.adm&&can(c.u,'ev'))
     sitereq:db.sitereq.filter(r=>a?!r.adel:r.uid===c.u.id).map(r=>({...r,name:core.nameOf(r.uid)})),siteNews:a?[]:db.siteNews.filter(n=>n.ts>(c.u.siteSeen||0)).map(n=>n.site),
     poruke:a?db.poruke.slice().sort((x,y)=>y.ts-x.ts).map(p=>({...p,fromName:core.nameOf(p.from),toNames:Object.fromEntries(p.to.map(id=>[id,core.nameOf(id)]))})):db.poruke.filter(p=>p.to.includes(c.u.id)&&!p.reads[c.u.id]).map(p=>({id:p.id,text:p.text,ts:p.ts,files:p.files||[],fromName:core.nameOf(p.from)})),
     svOtv:core.svOtvoreni(c.u.id),alZn:core.alZnW(c.u.id),go:a?null:core.goStats(c.u.id,new Date().getFullYear()),godatumi:a?[]:[...core.goDates(c.u.id)],rev})});
+/* ===== NAJBOLJI DJELATNIK – TAJNO GLASANJE =====
+   Ruta glasa namjerno nije u AKT (Aktivnosti/push) i ništa ne ispisuje u konzolu: odabir se nigdje ne zapisuje osim kao +1 u zbroju kandidata. */
+/* objava pobjednika: svima poruka (radnicima i u aplikaciji, kao obavijest) i push; samo ime, bez poretka i broja glasova */
+function glObjava(){const g=db.glas;if(!g.obj)return;const t=g.naziv+': '+g.obj.pob.map(id=>core.nameOf(id)).join(', ')+'. Čestitamo!',d=new Date(Date.now()+7*864e5),until=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  db.users.filter(u=>!u.deleted&&!u.disabled).forEach(u=>{if(u.role==='user')db.obav.push({id:crypto.randomBytes(8).toString('hex'),uid:u.id,text:t,ts:Date.now(),read:false,until});pushU(u.id,g.naziv,t,'/#gl')});save()}
+const glTick=()=>{const r=Glas.tick(Date.now());if(r)save();if(r===2)glObjava()};
+setInterval(glTick,3e4);
+R('POST','/api/glas',1,c=>{const e=Glas.glasaj(c.u,c.b.kid,Date.now());if(e)return c.send(400,{e});save();c.send(200,{ok:1})});
+R('GET','/api/glas/admin',2,c=>{glTick();c.send(200,Glas.zaAdmina())});
+R('PUT','/api/glas/admin',2,c=>{const e=Glas.postavke(c.b);if(e)return c.send(400,{e});save();c.send(200,{ok:1})});
+R('POST','/api/glas/admin/:akcija',2,c=>{const a=c.p[0],now=Date.now(),g=db.glas;
+  const e=a==='otvori'?Glas.otvori(now):a==='zatvori'?Glas.zatvori():a==='objavi'?Glas.objavi(now,c.b.da!==false,c.b.pob):'Nepoznata radnja.';if(e)return c.send(400,{e});save();c.send(200,{ok:1});
+  const rokT=()=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(g.rok);return m?m[3]+'.'+m[2]+'.'+m[1]+'. u '+m[4]:''};
+  if(a==='otvori')pushU(db.users.filter(Glas.smije).filter(u=>!db.glasali.includes(u.id)).map(u=>u.id),g.naziv,'Glasanje je otvoreno do '+rokT()+'. Glas je tajan.','/#gl');
+  if(a==='objavi'&&g.obj)glObjava()});
 R('GET','/api/rev',1,c=>c.send(200,{rev}));
 function linkSl(e){db.slreq.forEach(q=>{if(q.entryId===e.id)q.entryId=null});if(e.vrsta!=='Slobodan dan')return;
   const m=e.date.slice(0,7),mine=db.entries.filter(x=>x.uid===e.uid&&x!==e);
