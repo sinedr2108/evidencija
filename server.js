@@ -7,7 +7,11 @@ fs.mkdirSync(DIR,{recursive:true});
 const db=fs.existsSync(DB)?JSON.parse(fs.readFileSync(DB,'utf8')):{users:[],entries:[],closed:[],sites:[],meals:['Vlastiti trošak','Restoran 1','Restoran 2','Restoran 3','Ostali restorani'],secret:crypto.randomBytes(32).toString('hex')};
 /* rev: broj izmjene podataka (samo u memoriji); preglednici ga povremeno provjeravaju i osvježe prikaz kad se promijeni */
 let rev=Date.now();
-const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+'.tmp',DB);rev++};
+/* Na Windowsima zamjena datoteke zna kratko ne uspjeti (EPERM/EBUSY) dok je drugi program (antivirus, nadzor, kopija) drži otvorenom; pokušaj ponovno umjesto pada. */
+const save=()=>{const t=JSON.stringify(db);fs.writeFileSync(DB+'.tmp',t);for(let i=0;;i++){try{fs.renameSync(DB+'.tmp',DB);break}catch(e){if(i>=20||!/EPERM|EBUSY|EACCES/.test(e.code||''))throw e;const w=Date.now()+50;while(Date.now()<w);}}rev++};
+/* Greške koje bi srušile server zapisuju se u data/greske.log (samo poruka i stack, nikad podaci zahtjeva) */
+const logErr=(k,e)=>{try{fs.appendFileSync(path.join(DIR,'greske.log'),new Date().toISOString()+' '+k+' '+((e&&e.stack)||e)+'\n')}catch(_){}console.error(e)};
+process.on('uncaughtException',e=>{logErr('uncaughtException',e)});process.on('unhandledRejection',e=>{logErr('unhandledRejection',e)});
 /* ===== Podaci se nasljeđuju iz svake prethodne verzije =====
    db.version je verzija oblika podataka. Nova verzija aplikacije nikad ne briše ni ne preimenuje postojeće podatke,
    nego ih po potrebi nadogradi kroz MIGRATIONS (svaka se izvodi točno jednom, redom). Prije svake nadogradnje
@@ -616,7 +620,8 @@ http.createServer((req,res)=>{
       const ak=req.method!=='GET'&&AKT[key];
       if(ak){let u=c.u,pre;try{if(!u)u=db.users.find(x=>x.username===String(b.username||'').trim().toLowerCase());if(u&&u.role==='user'&&ak.pre)pre=ak.pre(c)}catch(e){}
         if(u&&u.role==='user')c.send=(code,o,h)=>{if(code===200)try{const[t,d]=ak.f(c,pre,o);const n=key==='POST /api/narudzbe'&&o&&db.narudzbe.find(x=>x.id===o.id&&x.status==='sent');let h='';try{h=AKH[key]?AKH[key](c,o)||'':''}catch(e){}aktAdd(u,t,d,{g:AKG[key],to:n?n.adminId:'',np:AKNP.has(key),h})}catch(e){console.error(e)}send(code,o,h)}}
-      return Promise.resolve(fn(c)).catch(e=>{console.error(e);send(500,{e:'Greška na serveru.'})});
+      /* i sinkrona greška u ruti ide u catch (prije je mogla srušiti cijeli proces) */
+      return new Promise(r=>r(fn(c))).catch(e=>{logErr(key,e);try{send(500,{e:'Greška na serveru.'})}catch(_){}});
     }
     send(404,{e:'Nije pronađeno.'});
   });
