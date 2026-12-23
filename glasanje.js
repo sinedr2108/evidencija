@@ -2,6 +2,7 @@
 /* ===== NAJBOLJI DJELATNIK – TAJNO GLASANJE (DATA_VERSION 23) =====
    db.glas     = {naziv, kand:[uid], rok:'YYYY-MM-DDTHH:MM' (vrijeme servera), glasaju:'svi'|'radnici', st:'priprema'|'otvoreno'|'zatvoreno', obj:null|{ts,pob:[uid]}}
    db.glasali  = [uid]              TKO je glasao – uvijek složeno po uid-u, pa se ne vidi redoslijed glasanja
+   db.glasKrugovi = [{krug,kand,glasovi}] zbrojevi ranijih krugova (kod izjednačenja)
    db.glasovi  = {uid kandidata: n} ZBROJ glasova – ključevi se upisuju pri otvaranju redom kandidata, ne redom glasova
    Između ta dva podatka nema veze: ne sprema se ni vrijeme ni redoslijed glasa, a odabir se ne zapisuje ni u log ni u Aktivnosti. */
 const GLASAJU=['svi','radnici'];
@@ -27,7 +28,7 @@ module.exports=db=>{
   const kandidati=()=>G().kand.filter(id=>mozeKandidat(db.users.find(u=>u.id===id)));
   /* sažetak za svakog korisnika (/api/me): bez ikakvih brojeva glasova */
   function zaKorisnika(u){const g=G(),glasao=db.glasali.includes(u.id),s=smije(u);
-    const r={st:g.st,naziv:g.naziv,rok:g.rok,smije:s,glasao,pob:pobjednik(u.id)};
+    const r={st:g.st,naziv:g.naziv,rok:g.rok,smije:s,glasao,pob:pobjednik(u.id),krug:g.krug||1};
     if(g.st==='otvoreno'&&s&&!glasao)r.kand=kandidati().filter(id=>id!==u.id).map(id=>({id,name:nameOf(id)})).sort((a,b)=>a.name.localeCompare(b.name,'hr'));
     if(g.obj)r.obj={pob:g.obj.pob.map(nameOf),ts:g.obj.ts};
     return r}
@@ -46,7 +47,8 @@ module.exports=db=>{
   function zaAdmina(){const g=G(),r={naziv:g.naziv,kand:g.kand.map(id=>({id,name:nameOf(id)})),rok:g.rok,glasaju:g.glasaju,st:g.st,glasalo:db.glasali.length,ovlasteni:ovlasteni(),
       obj:g.obj?{pob:g.obj.pob.map(nameOf),ts:g.obj.ts}:null,mozeKand:!db.glasali.length,
       korisnici:db.users.filter(mozeKandidat).map(u=>({id:u.id,name:u.name,uloga:u.role==='admin'?'administrator':u.role==='vod'?'voditelj radova':u.nau?'naučnik':'radnik'})).sort((a,b)=>a.name.localeCompare(b.name,'hr'))};
-    r.objAuto=g.obj||g.objRuc?'':g.rok;r.izjednaceno=g.st==='zatvoreno'&&vodeci().length>1;
+    r.objAuto=g.obj||g.objRuc?'':g.rok;r.izjednaceno=g.st==='zatvoreno'&&!g.obj&&vodeci().length>1;r.krug=g.krug||1;
+    r.krugovi=db.glasKrugovi.map(k=>({krug:k.krug,poredak:k.kand.map(id=>({name:nameOf(id),n:k.glasovi[id]||0})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'hr'))}));
     if(g.st==='zatvoreno')r.poredak=g.kand.map(id=>({id,name:nameOf(id),n:db.glasovi[id]||0})).sort((a,b)=>b.n-a.n||a.name.localeCompare(b.name,'hr'));
     return r}
   function postavke(b){const g=G();
@@ -63,16 +65,25 @@ module.exports=db=>{
     for(const id of g.kand)if(!(id in db.glasovi))db.glasovi[id]=0;
     g.st='otvoreno';return null}
   function zatvori(){const g=G();if(g.st!=='otvoreno')return 'Glasanje nije otvoreno.';g.st='zatvoreno';return null}
-  /* ručna objava; kod izjednačenog rezultata administrator bira pobjednika (pob) između vodećih; da=false povlači objavu */
-  function objavi(now,da,pob){const g=G();if(g.st!=='zatvoreno')return 'Pobjednika možete objaviti tek kad je glasanje zatvoreno.';
+  /* ručna objava (samo kad je jedan vodeći); da=false povlači objavu */
+  function objavi(now,da){const g=G();if(g.st!=='zatvoreno')return 'Pobjednika možete objaviti tek kad je glasanje zatvoreno.';
     if(!da){g.obj=null;g.objRuc=true;return null}
     const v=vodeci();if(!v.length)return 'Nema glasova.';
-    let p=v;if(v.length>1){p=[].concat(pob||[]).map(String).filter(id=>v.includes(id));if(!p.length)return 'Rezultat je izjednačen. Odaberite pobjednika između kandidata s najviše glasova.'}
-    g.obj={ts:now,pob:p};g.objRuc=true;return null}
-  return{pobjednik,vodeci,zaKorisnika,zaAdmina,glasaj,postavke,otvori,zatvori,objavi,tick,smije,rokMs,ovlasteni};
+    if(v.length>1)return 'Rezultat je izjednačen. Pokrenite novi krug glasanja između izjednačenih kandidata.';
+    g.obj={ts:now,pob:v};g.objRuc=true;return null}
+  /* NOVI KRUG (Denis 23.12.2026.): kod izjednačenja glasa se ponovno, samo između kandidata s najviše glasova.
+     Zbroj prethodnog kruga ostaje administratoru (db.glasKrugovi), tko je glasao i zbroj kreću od nule. */
+  function noviKrug(now,rok){const g=G();if(g.st!=='zatvoreno'||g.obj)return 'Novi krug je moguć samo kad je glasanje zatvoreno i pobjednik nije objavljen.';
+    const v=vodeci();if(v.length<2)return 'Rezultat nije izjednačen.';
+    rok=String(rok||'');if(!(rokMs(rok)>now))return 'Upišite rok novog kruga (datum i sat u budućnosti).';
+    db.glasKrugovi.push({krug:g.krug||1,kand:g.kand.slice(),glasovi:{...db.glasovi}});
+    g.krug=(g.krug||1)+1;g.kand=v;g.rok=rok;g.objRuc=false;g.tieJav=0;db.glasali=[];db.glasovi={};
+    return otvori(now)}
+  return{noviKrug,pobjednik,vodeci,zaKorisnika,zaAdmina,glasaj,postavke,otvori,zatvori,objavi,tick,smije,rokMs,ovlasteni};
 };
 module.exports.migracija=d=>{
   if(!d.glas||typeof d.glas!=='object')d.glas={naziv:'Najbolji djelatnik 2026.',kand:[],rok:'2026-12-23T22:00',glasaju:'svi',st:'priprema',obj:null};
   if(!Array.isArray(d.glasali))d.glasali=[];
   if(!d.glasovi||typeof d.glasovi!=='object')d.glasovi={};
+  if(!Array.isArray(d.glasKrugovi))d.glasKrugovi=[];if(!d.glas.krug)d.glas.krug=1;
 };

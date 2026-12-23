@@ -231,6 +231,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <li>Otvorite je, označite <b>jednu</b> osobu i dodirnite <b>Glasaj</b>, a zatim <b>Potvrdi glas</b>. Sebe nema na popisu.</li>
    <li>Nakon potvrde vidite samo <b>Glasali ste</b>. Glas se ne može promijeniti ni ponoviti.</li>
    <li>Glasanje je tajno: nigdje se ne zapisuje za koga ste glasali, nego samo da ste glasali, a uz kandidata samo zbroj glasova. Ni administrator ne može vidjeti tko je za koga glasao.</li>
+   <li>Ako je rezultat izjednačen, glasanje se ponavlja u novom krugu samo između izjednačenih kandidata i svi glasaju ponovno.</li>
    <li>Nakon roka svi dobivaju poruku s imenom pobjednika, a pobjednik uz svoje ime dobiva bedž 🏆 <b>Najbolji djelatnik</b>.</li></ul>
    </div>
    <div class="uh" data-h="pt">
@@ -540,7 +541,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <li><b>Postavke</b>: naziv, <b>rok</b> (datum i sat), tko glasa (<b>svi korisnici</b> ili samo radnici) i <b>kandidati</b> (označite ih na popisu radnika, tražilica pomaže; administratori, voditelji radova i naučnici ne mogu biti kandidati, ali mogu glasati). Kliknite <b>Spremi postavke</b>. Kandidati i izbor tko glasa ne mogu se mijenjati nakon prvog glasa, a rok se može mijenjati uvijek.</li>
    <li><b>Otvori glasanje</b> pokreće glasanje (svi koji glasaju dobivaju obavijest). <b>Zatvori glasanje</b> ga zatvara ručno; inače se zatvara samo kad prođe rok.</li>
    <li>Dok glasanje traje vidite samo <b>koliko je ljudi glasalo</b>. Cijeli poredak s brojem glasova po kandidatu vidite tek kad je glasanje zatvoreno.</li>
-   <li>Pobjednik se <b>sam objavljuje svima 10 minuta nakon roka</b> (poruka svim korisnicima i bedž 🏆 uz ime pobjednika). Ako je rezultat izjednačen, objava ne ide sama: u poretku odaberite pobjednika i kliknite <b>Objavi pobjednika svima</b>. Nakon ručnog zatvaranja pobjednika možete objaviti i odmah. <b>Povuci objavu</b> skida objavu (nakon toga se više ne objavljuje sama).</li>
+   <li>Pobjednik se <b>sam objavljuje svima 10 minuta nakon roka</b> (poruka svim korisnicima i bedž 🏆 uz ime pobjednika). Ako je rezultat izjednačen, objava ne ide sama i dobivate obavijest: upišite <b>rok novog kruga</b> i kliknite <b>Pokreni novi krug</b>. U novom krugu svi glasaju ponovno, samo između kandidata s najviše glasova; poredak ranijih krugova ostaje vidljiv vama. Nakon ručnog zatvaranja pobjednika možete objaviti i odmah. <b>Povuci objavu</b> skida objavu (nakon toga se više ne objavljuje sama).</li>
    <li>Ako i vi glasate, glasački listić je na vrhu iste stranice. Ni administrator ne može vidjeti tko je za koga glasao: odvojeno se pamti samo tko je glasao i zbroj glasova po kandidatu, bez vremena i redoslijeda glasova.</li></ul>
    </div>
    <div class="uh" data-h="asv">
@@ -1731,7 +1732,7 @@ function pushHtml(full){const pm=akOk()?Notification.permission:'',ios=isIOS()&&
    Radnik vidi samo kandidate (bez sebe), potvrđuje jedan odabir i nakon toga samo „Glasali ste”. */
 const glRok=r=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(r||'');return m?m[3]+'.'+m[2]+'.'+m[1]+'. u '+m[4]:''};
 function glTile(){const g=me&&me.glas;if(!g)return false;return (me.full&&me.role==='admin')||!!g.obj||(g.st==='otvoreno'&&g.smije)}
-function glTileTxt(){const g=me&&me.glas;if(!g)return;document.querySelectorAll('[data-gl]').forEach(b=>{b.innerHTML=E(g.naziv.toLocaleUpperCase('hr-HR'))+(g.obj?'<div style="font-size:14px;font-weight:600;margin-top:4px">🏆 '+E(g.obj.pob.join(', '))+'</div>':g.st==='otvoreno'&&g.smije?'<div style="font-size:14px;font-weight:600;margin-top:4px">'+(g.glasao?'Glasali ste ✓':'Glasanje traje do '+E(glRok(g.rok)))+'</div>':'')});
+function glTileTxt(){const g=me&&me.glas;if(!g)return;document.querySelectorAll('[data-gl]').forEach(b=>{b.innerHTML=E(g.naziv.toLocaleUpperCase('hr-HR'))+(g.obj?'<div style="font-size:14px;font-weight:600;margin-top:4px">🏆 '+E(g.obj.pob.join(', '))+'</div>':g.st==='otvoreno'&&g.smije?'<div style="font-size:14px;font-weight:600;margin-top:4px">'+(g.glasao?'Glasali ste ✓':(g.krug>1?g.krug+'. krug do ':'Glasanje traje do ')+E(glRok(g.rok)))+'</div>':'')});
  if(g.pob&&!$('who').querySelector('.glb'))$('who').insertAdjacentHTML('beforeend',' <span class="glb" title="'+E(g.naziv)+'" style="display:inline-block;background:#f59e0b;color:#fff;border-radius:999px;padding:1px 7px;font-size:11px;font-weight:800;white-space:nowrap">🏆 Najbolji djelatnik</span>')}
 let glSel='',glPot=0,glA=null,glK=null;const glRe=()=>{$(me.role==='admin'?'glaw':'glw').innerHTML=glVote()};
 function glVote(){const g=me.glas;
@@ -1740,7 +1741,7 @@ function glVote(){const g=me.glas;
  if(g.glasao)return '<div style="text-align:center;padding:16px 0"><div style="font-size:40px;color:var(--ok)">✓</div><div style="font-size:22px;font-weight:800">Glasali ste</div><div class="mu" style="margin-top:6px">Glas je tajan i ne može se promijeniti ni ponoviti.</div></div>';
  if(g.st!=='otvoreno')return '<div class="mu">Glasanje trenutno nije otvoreno.</div>';
  const k=g.kand||[];if(!k.some(x=>x.id===glSel))glSel='';
- return '<div class="shh" style="color:#b45309">'+E(g.naziv.toLocaleUpperCase('hr-HR'))+'</div><div class="mu" style="margin-bottom:8px">Glasanje je tajno: nitko, ni administrator, ne može vidjeti za koga ste glasali. Odaberite jednu osobu. Glasanje traje do '+E(glRok(g.rok))+'.</div>'
+ return '<div class="shh" style="color:#b45309">'+E(g.naziv.toLocaleUpperCase('hr-HR'))+(g.krug>1?' · '+g.krug+'. KRUG':'')+'</div>'+(g.krug>1?'<div style="margin-bottom:6px"><b>Rezultat je bio izjednačen, pa se glasa ponovno, samo između kandidata s najviše glasova.</b></div>':'')+'<div class="mu" style="margin-bottom:8px">Glasanje je tajno: nitko, ni administrator, ne može vidjeti za koga ste glasali. Odaberite jednu osobu. Glasanje traje do '+E(glRok(g.rok))+'.</div>'
   +k.map(x=>'<label class="glk'+(x.id===glSel?' on':'')+'"><input type="radio" name="glk" value="'+E(x.id)+'"'+(x.id===glSel?' checked':'')+'>'+E(x.name)+'</label>').join('')
   +(glPot&&glSel?'<div class="card" style="border:2px solid #d97706;margin-top:10px"><div style="font-size:17px">Potvrđujete glas za: <b>'+E((k.find(x=>x.id===glSel)||{}).name)+'</b>?</div><div class="mu" style="margin:4px 0 10px">Glas je tajan i ne može se promijeniti ni ponoviti.</div><button class="big pri" id="glok">Potvrdi glas</button><button class="sm" id="glno" style="width:100%;margin-top:8px">Natrag</button></div>'
    :'<button class="big pri" id="glgo" style="margin-top:10px"'+(glSel?'':' disabled')+'>Glasaj</button>')}
@@ -1751,14 +1752,17 @@ async function drawGl(){const adm=me.role==='admin';
  try{glA=await api('GET','glas/admin')}catch(e){return toast(e.message)}const a=glA;
  const st={priprema:'Priprema (glasanje nije otvoreno)',otvoreno:'OTVORENO',zatvoreno:'Zatvoreno'}[a.st];
  $('glas').innerHTML='<div style="font-size:18px"><b>'+E(st)+'</b></div><div>Rok: <b>'+E(glRok(a.rok))+'</b></div><div style="font-size:18px;margin-top:6px">Glasalo: <b>'+a.glasalo+'</b> od '+a.ovlasteni+'</div>'
-  +(a.obj?'<div style="margin-top:6px;color:#b45309"><b>Objavljeno: 🏆 '+E(a.obj.pob.join(', '))+'</b></div>':a.objAuto&&a.st!=='priprema'?'<div class="mu">Pobjednik se svima objavljuje sam 10 minuta nakon roka (osim kod izjednačenog rezultata).</div>':'')
-  +(a.izjednaceno&&!a.obj?'<div style="color:var(--er);margin-top:6px"><b>Rezultat je izjednačen.</b> Odaberite pobjednika u poretku i objavite ga.</div>':'');
- const B=[];if(a.st!=='otvoreno'&&!a.obj)B.push('<button class="sm pri" data-gla="otvori">'+(a.st==='zatvoreno'?'Ponovno otvori glasanje':'Otvori glasanje')+'</button>');
+  +(a.obj?'<div style="margin-top:6px;color:#b45309"><b>Objavljeno: 🏆 '+E(a.obj.pob.join(', '))+'</b></div>':a.objAuto&&a.st!=='priprema'&&!a.izjednaceno?'<div class="mu">Pobjednik se svima objavljuje sam 10 minuta nakon roka (osim kod izjednačenog rezultata).</div>':'')
+  +(a.krug>1?'<div><b>'+a.krug+'. krug</b> (samo izjednačeni kandidati)</div>':'')
+  +(a.izjednaceno?'<div style="color:var(--er);margin-top:6px"><b>Rezultat je izjednačen.</b> Pokrenite novi krug: glasa se ponovno, samo između kandidata s najviše glasova.</div><label for="glkr">Rok novog kruga</label><input type="datetime-local" id="glkr">':'');
+ const B=[];if(a.st!=='otvoreno'&&!a.obj&&!a.izjednaceno)B.push('<button class="sm pri" data-gla="otvori">'+(a.st==='zatvoreno'?'Ponovno otvori glasanje':'Otvori glasanje')+'</button>');
  if(a.st==='otvoreno')B.push('<button class="sm" data-gla="zatvori">Zatvori glasanje</button>');
- if(a.st==='zatvoreno'&&!a.obj&&a.glasalo)B.push('<button class="sm pri" data-gla="objavi">Objavi pobjednika svima</button>');
+ if(a.izjednaceno)B.push('<button class="sm pri" data-gla="krug">Pokreni novi krug</button>');
+ else if(a.st==='zatvoreno'&&!a.obj&&a.glasalo)B.push('<button class="sm pri" data-gla="objavi">Objavi pobjednika svima</button>');
  if(a.obj)B.push('<button class="sm" data-gla="povuci">Povuci objavu</button>');$('glab').innerHTML=B.join('');
- $('glpw').classList.toggle('hide',a.st!=='zatvoreno');
- if(a.poredak){const max=a.poredak.length?a.poredak[0].n:0;$('glp').innerHTML=a.poredak.map((x,i)=>'<div class="row"><div>'+(a.izjednaceno&&!a.obj&&x.n===max?'<label><input type="radio" name="glpb" value="'+E(x.id)+'"> ':'')+'<b>'+(i+1)+'.</b> '+E(x.name)+(a.izjednaceno&&!a.obj&&x.n===max?'</label>':'')+'</div><b>'+x.n+'</b></div>').join('')}
+ {const pr=(l,h)=>(h?'<div style="font-weight:700;margin:10px 0 4px">'+h+'</div>':'')+l.map((x,i)=>'<div class="row"><div><b>'+(i+1)+'.</b> '+E(x.name)+'</div><b>'+x.n+'</b></div>').join('');
+  $('glpw').classList.toggle('hide',a.st!=='zatvoreno'&&!a.krugovi.length);
+  $('glp').innerHTML=(a.poredak?pr(a.poredak,a.krug>1?a.krug+'. krug':''):'')+a.krugovi.slice().reverse().map(k=>pr(k.poredak,k.krug+'. krug')).join('')}
  if(document.activeElement&&document.activeElement.closest&&document.activeElement.closest('#glad .card:last-child'))return;
  $('glnz').value=a.naziv;$('glrk').value=a.rok;$('glgj').value=a.glasaju;$('glgj').disabled=!a.mozeKand;glK=a.kand.map(x=>x.id);glKl()}
 function glKl(){const a=glA;if(!a)return;const f=$('glkf').value.trim().toLocaleLowerCase('hr-HR');
@@ -1773,7 +1777,7 @@ document.addEventListener('click',async e=>{const t=e.target;
  else if(t.id==='glok'){t.disabled=true;try{await api('POST','glas',{kid:glSel});glSel='';glPot=0;await load()}catch(er){toast(er.message);t.disabled=false}}
  else if(t.id==='glsv'){try{await api('PUT','glas/admin',{naziv:$('glnz').value,rok:$('glrk').value,glasaju:$('glgj').value,...(glA&&glA.mozeKand?{kand:glK}:{})});toast('Spremljeno.');document.activeElement.blur();await load()}catch(er){toast(er.message)}}
  else if(t.dataset&&t.dataset.gla){const a=t.dataset.gla,b={};
-  if(a==='objavi'&&glA.izjednaceno){const r=document.querySelector('input[name="glpb"]:checked');if(!r)return toast('Odaberite pobjednika između kandidata s najviše glasova.');b.pob=r.value}
+  if(a==='krug'){b.rok=$('glkr').value;if(!b.rok)return toast('Upišite rok novog kruga.');if(!confirm('Pokrenuti novi krug glasanja između izjednačenih kandidata? Svi glasaju ponovno.'))return}
   if(a==='objavi'&&!confirm('Objaviti pobjednika svim korisnicima? Svi dobivaju poruku.'))return;
   if(a==='zatvori'&&!confirm('Zatvoriti glasanje? Nakon toga vidite poredak.'))return;
   if(a==='povuci'){if(!confirm('Povući objavu pobjednika?'))return;b.da=false}

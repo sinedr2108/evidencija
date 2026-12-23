@@ -208,15 +208,17 @@ R('GET','/api/data',1,c=>{const a=c.u.role==='admin'||(!!c.q.adm&&can(c.u,'ev'))
 /* objava pobjednika: svima poruka (radnicima i u aplikaciji, kao obavijest) i push; samo ime, bez poretka i broja glasova */
 function glObjava(){const g=db.glas;if(!g.obj)return;const t=g.naziv+': '+g.obj.pob.map(id=>core.nameOf(id)).join(', ')+'. Čestitamo!',d=new Date(Date.now()+7*864e5),until=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
   db.users.filter(u=>!u.deleted&&!u.disabled).forEach(u=>{if(u.role==='user')db.obav.push({id:crypto.randomBytes(8).toString('hex'),uid:u.id,text:t,ts:Date.now(),read:false,until});pushU(u.id,g.naziv,t,'/#gl')});save()}
-const glTick=()=>{const r=Glas.tick(Date.now());if(r)save();if(r===2)glObjava()};
+/* izjednačenje nakon roka: administratorima jednom po krugu push da pokrenu novi krug */
+const glTick=()=>{const r=Glas.tick(Date.now()),g=db.glas;if(r)save();if(r===2)glObjava();
+  if(g.st==='zatvoreno'&&!g.obj&&g.tieJav!==g.krug&&Glas.vodeci().length>1){g.tieJav=g.krug;save();pushU(db.users.filter(u=>u.role==='admin'&&!u.deleted&&!u.disabled).map(u=>u.id),g.naziv,'Rezultat je izjednačen. Pokrenite novi krug glasanja.','/#agl')}};
 setInterval(glTick,3e4);
 R('POST','/api/glas',1,c=>{const e=Glas.glasaj(c.u,c.b.kid,Date.now());if(e)return c.send(400,{e});save();c.send(200,{ok:1})});
 R('GET','/api/glas/admin',2,c=>{glTick();c.send(200,Glas.zaAdmina())});
 R('PUT','/api/glas/admin',2,c=>{const e=Glas.postavke(c.b);if(e)return c.send(400,{e});save();c.send(200,{ok:1})});
 R('POST','/api/glas/admin/:akcija',2,c=>{const a=c.p[0],now=Date.now(),g=db.glas;
-  const e=a==='otvori'?Glas.otvori(now):a==='zatvori'?Glas.zatvori():a==='objavi'?Glas.objavi(now,c.b.da!==false,c.b.pob):'Nepoznata radnja.';if(e)return c.send(400,{e});save();c.send(200,{ok:1});
+  const e=a==='otvori'?Glas.otvori(now):a==='zatvori'?Glas.zatvori():a==='objavi'?Glas.objavi(now,c.b.da!==false):a==='krug'?Glas.noviKrug(now,c.b.rok):'Nepoznata radnja.';if(e)return c.send(400,{e});save();c.send(200,{ok:1});
   const rokT=()=>{const m=/^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})$/.exec(g.rok);return m?m[3]+'.'+m[2]+'.'+m[1]+'. u '+m[4]:''};
-  if(a==='otvori')pushU(db.users.filter(Glas.smije).filter(u=>!db.glasali.includes(u.id)).map(u=>u.id),g.naziv,'Glasanje je otvoreno do '+rokT()+'. Glas je tajan.','/#gl');
+  if(a==='otvori'||a==='krug')pushU(db.users.filter(Glas.smije).filter(u=>!db.glasali.includes(u.id)).map(u=>u.id),g.naziv,(a==='krug'?g.krug+'. krug: izjednačeni kandidati. ':'')+'Glasanje je otvoreno do '+rokT()+'. Glas je tajan.','/#gl');
   if(a==='objavi'&&g.obj)glObjava()});
 R('GET','/api/rev',1,c=>c.send(200,{rev}));
 function linkSl(e){db.slreq.forEach(q=>{if(q.entryId===e.id)q.entryId=null});if(e.vrsta!=='Slobodan dan')return;
