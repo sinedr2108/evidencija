@@ -1022,6 +1022,103 @@
     }
     return { manOut, zhDo, mealFix, noMealDays, sihterice, prMap, prOutMap, stanje, prChain, VRSTE, NERAD, VRSTE_NAU, vrsteOf, nameOf, nmNazivi, nmObradi, nmOdbij, nmObrisi, nmProslijedi, nmNeobr, check, rec, summary, daily, sitesRep, rowsList, slobodni, stats, missingDays, buDates, fondU, buGrupa, buDelete, rangeDates, goDates, goStats, notify, inbox, inboxHide, inboxClean, otpKey, otpName, otpOwn, otpCheck, otpList, otpDelete, OTP_ADMIN, nmPrimatelji, nmSave, svRadnici, svSave, svZapisnik, svPregled, svDorada, svOtkazi, svSakrij, svObrisi, svView, svList, svCekaPregled, svOtvoreni, svFiles, AL_SKL, alGrupe, alGrupaSave, alGrupaDelete, alIzdKand, alIzdIds, alIzd, alSave, alDelete, alZahtjev, alZOdustani, alZOdbij, alPredaj, alPOdustani, alPrimi, alPOdbij, alPreuzmi, alList, alZList, alZnW, alZnA, alFiles, alFoto, alPrimatelji, nmList, nmDelete, nmView, canG, OTP_DANA, otpExpire, otpSite, otpSitesAll, otpSetSite, otpAsk, otpAnswer, dfmt, siteHours, siteCsv, siteXlsx, missing, report, tables, csv, xlsx, workdays, holidays, fond, weekdays, bank, pr, approval };
   }
+  /* ===== DNEVNIK PROMJENA: trajni zapis promjena koje rade administratori, voditelji radova i radnici s administratorskim pravima
+     (tko, kada, što, staro → novo). Zapisi u db.dnevnik [{id,ts,uid,name,t,o,d}], čuvaju se 2 godine. Lozinke i glasovi se ne bilježe. ===== */
+  const DN_GOD = 2 * 365 * 864e5;
+  const DN_SKIP = new Set(['POST login', 'POST logout', 'POST password', 'POST push', 'POST seen', 'POST obav/read', 'POST sitenews/seen', 'POST push/test', 'POST otpremnice/seen', 'POST glas', 'DELETE inbox', 'POST smtp/test', 'POST poruke/read', 'POST poruke/prilog', 'POST alati/foto', 'POST otpremnice/foto', 'POST report']);
+  /* [naziv, a] – a = administratorska radnja i kad je radi radnik s pravom */
+  const DN_T = {
+    'PUT config': ['Postavke: gradilišta i topli obrok', 1], 'PUT smtp': ['Postavke: e-pošta', 1], 'PUT tvrtka': ['Postavke: podaci tvrtke', 1], 'PUT alati-izd': ['Postavke: izdavatelji alata', 1],
+    'POST users': ['Novi korisnik', 1], 'PUT users': ['Izmjena korisnika', 1], 'DELETE users': ['Brisanje korisnika', 1], 'POST users/purge': ['Trajno brisanje korisnika', 1], 'POST users/sendlogin': ['Slanje podataka za prijavu', 1],
+    'PUT prijenos': ['Prijenos sati', 1], 'PUT godisnji': ['Godišnji odmor: broj dana', 1], 'POST reopen': ['Ponovno otvoren mjesec', 1], 'POST close': ['Završen mjesec', 0],
+    'POST requests/decide': ['Odluka: otvaranje mjeseca', 1], 'POST requests/change': ['Promjena odluke: otvaranje mjeseca', 1],
+    'POST slreq/decide': ['Odluka: slobodan dan', 1], 'POST slreq/change': ['Promjena odluke: slobodan dan', 1],
+    'POST gorq/decide': ['Odluka: godišnji odmor', 1], 'POST gorq/change': ['Promjena odluke: godišnji odmor', 1], 'POST gorq/grupa': ['Godišnji odmor za više radnika', 1],
+    'POST sitereq/decide': ['Odluka: novo gradilište', 1], 'DELETE zahtjev': ['Brisanje odbijenog zahtjeva', 1],
+    'POST bezunosa': ['Dani bez unosa', 1], 'DELETE bezunosa': ['Brisanje dana bez unosa', 1],
+    'POST poruke': ['Obavijest radnicima', 1], 'DELETE poruke': ['Brisanje obavijesti radnicima', 1],
+    'POST narudzbe/obradi': ['Narudžba materijala obrađena', 1], 'POST narudzbe/obrisi': ['Brisanje narudžbe materijala', 1], 'POST narudzbe/odbij': ['Narudžba materijala odbijena', 1], 'POST narudzbe/proslijedi': ['Narudžba materijala proslijeđena', 1], 'DELETE narudzbe': ['Brisanje narudžbe materijala', 0],
+    'POST otpremnice': ['Nova otpremnica', 0], 'POST otpremnice/pitanje': ['Pitanje o otpremnici', 1], 'PUT otpremnice/site': ['Gradilište otpremnice', 1], 'DELETE otpremnice': ['Brisanje otpremnice', 0],
+    'POST servisi': ['Radni nalog (servis)', 1], 'POST servisi/dorada': ['Radni nalog vraćen na doradu', 1], 'POST servisi/otkazi': ['Radni nalog otkazan', 1], 'POST servisi/pregled': ['Radni nalog pregledan', 1], 'POST servisi/sakrij': ['Radni nalog sakriven', 1], 'DELETE servisi': ['Brisanje radnog naloga', 1],
+    'POST alati': ['Alat: unos ili izmjena', 1], 'DELETE alati': ['Brisanje alata', 1], 'POST alati-grupe': ['Grupa alata', 1], 'DELETE alati-grupe': ['Brisanje grupe alata', 1], 'POST alati/preuzmi': ['Alat preuzet u skladište', 1],
+    'PUT glas/admin': ['Najbolji djelatnik: postavke', 1], 'POST glas/admin': ['Najbolji djelatnik', 1],
+    'POST entries': ['Novi unos radnog vremena', 0], 'PUT entries': ['Izmjena unosa radnog vremena', 0], 'DELETE entries': ['Brisanje unosa radnog vremena', 0]
+  };
+  const DN_COL = { users: 'users', alati: 'alati', 'alati-grupe': 'alatGrupe', servisi: 'servisi', narudzbe: 'narudzbe', otpremnice: 'otpremnice', slreq: 'slreq', gorq: 'gorq', requests: 'requests', sitereq: 'sitereq', poruke: 'poruke', bezunosa: 'bezUnosa', entries: 'entries' };
+  const DN_ZK = { sl: 'slreq', go: 'gorq', mj: 'requests', gr: 'sitereq' };
+  const DN_POLJA = { name: 'ime', username: 'korisničko ime', role: 'uloga', disabled: 'onemogućen', deleted: 'izbrisan', prava: 'prava', email: 'e-mail', nau: 'naučnik', status: 'status', note: 'napomena', site: 'gradilište', date: 'datum', od: 'od', do: 'do', hours: 'sati', vrsta: 'vrsta', meal: 'topli obrok', naziv: 'naziv', grupa: 'grupa', obr: 'obrađeno', odb: 'odbijeno', text: 'tekst', until: 'vrijedi do', adel: 'obrisano kod administratora', hid: 'sakriveno', ukupno: 'ukupno', pocetno: 'početno' };
+  const DN_PRAVA = { ot: 'Otpremnice', ev: 'Evidencija', al: 'Alat', nm: 'Narudžbe materijala', sv: 'Servis', iz: 'Izvještaji', sl: 'Slobodni dani', go: 'Godišnji odmor', gr: 'Gradilišta', st: 'Statistika', ob: 'Topli obrok', po: 'Obavijesti radnicima', zh: 'Odobreni zahtjevi', ak: 'Aktivnosti radnika' };
+  const DN_ULOGA = { user: 'Korisnik', vod: 'Voditelj radova', admin: 'Administrator', nau: 'Naučnik' };
+  const DN_TAJNO = /pass|lozink|hash|salt|pin|secret|token|sig|potpis|foto|files|img|data|keys|endpoint/i;
+  const DN_SUM = /^(ts|updated|created|seen|otpSeen|ack|read|izm|fwd|hist|log|decided|changed|by)$|Ts$|By$|At$/;
+  const DN_STATUS = { open: 'na čekanju', approved: 'prihvaćeno', rejected: 'odbijeno', sent: 'poslano', draft: 'u pripremi', done: 'gotovo', cancelled: 'otkazano' };
+  function dnevnik(db) {
+    const nameOf = id => (db.users.find(u => u.id === id) || {}).name || id || '?';
+    const kratko = v => { const s = v === undefined || v === null || v === '' ? '–' : v === true ? 'da' : v === false ? 'ne' : Array.isArray(v) ? (v.every(x => typeof x !== 'object') ? v.join(', ') || '–' : v.length + ' stavki') : typeof v === 'object' ? JSON.stringify(v) : String(v); return s.length > 120 ? s.slice(0, 117) + '…' : s; };
+    const kopija = o => o ? JSON.parse(JSON.stringify(o)) : null;
+    const DN_AKC = ['decide', 'change', 'obradi', 'obrisi', 'odbij', 'proslijedi', 'pitanje', 'site', 'dorada', 'otkazi', 'pregled', 'sakrij', 'preuzmi', 'purge', 'sendlogin', 'grupa', 'admin', 'read', 'seen', 'foto', 'prilog', 'test', 'zapisnik', 'odgovor', 'zahtjev', 'odustani', 'predaj', 'primi'];
+    function kljuc(m, s) { const a = s.slice(1).find(x => DN_AKC.includes(x)); return m + ' ' + s[0] + (a ? '/' + a : ''); }
+    function meta(m, s) { /* cilj: [zbirka, objekt] */
+      if (s[0] === 'zahtjev') { const k = DN_ZK[s[1]]; return k ? [k, (db[k] || []).find(x => x.id === s[2])] : [null, null]; }
+      const k = DN_COL[s[0]]; if (!k || !s[1]) return [k, null];
+      const id = s[1] === 'zahtjev' ? s[2] : s[1]; return [k, (db[k] || []).find(x => x.id === id) || null];
+    }
+    function opis(k, o) { if (!o) return ''; if (k === 'users') return o.name || o.username || '';
+      const p = []; if (o.uid) p.push(nameOf(o.uid)); const n = o.naziv || o.name || o.title; if (n) p.push(n); if (o.inv) p.push(o.inv); if (o.broj) p.push('br. ' + o.broj);
+      if (o.site) p.push(o.site); if (o.od && o.do) p.push(o.od + ' – ' + o.do); else if (o.date) p.push(o.date); if (o.month) p.push(o.month); if (o.text) p.push('„' + kratko(o.text).slice(0, 60) + '”'); return p.join(', '); }
+    function razlika(a, b) { const out = []; if (!a || !b) return out; new Set(Object.keys(a).concat(Object.keys(b))).forEach(f => {
+      if (DN_TAJNO.test(f) || DN_SUM.test(f)) return; const x = JSON.stringify(a[f]), y = JSON.stringify(b[f]); if (x === y) return;
+      if (typeof a[f] === 'number' && a[f] > 1e12 || typeof b[f] === 'number' && b[f] > 1e12) return;
+      const lj = v => f === 'status' ? DN_STATUS[v] || v : f === 'prava' && Array.isArray(v) ? v.map(g => DN_PRAVA[g] || g) : f === 'role' ? DN_ULOGA[v] || v : v;
+      out.push((DN_POLJA[f] || f) + ': ' + kratko(lj(a[f])) + ' → ' + kratko(lj(b[f]))); }); return out; }
+    function tijelo(b) { return Object.keys(b || {}).filter(f => !DN_TAJNO.test(f) && b[f] !== '' && b[f] != null && typeof b[f] !== 'object').map(f => (DN_POLJA[f] || f) + ': ' + kratko(b[f])); }
+    function pre(m, u, s, b) { try { const [k, o] = meta(m, s), r = { o: kopija(o), k };
+      if (s[0] === 'config') r.cfg = { sites: (db.sites || []).slice(), meals: (db.meals || []).slice() };
+      if (s[0] === 'tvrtka') r.x = kopija(db.tvrtka || {});
+      if (s[0] === 'smtp') r.x = { ...(db.smtp || {}), appUrl: db.appUrl || '' };
+      if (s[0] === 'alati-izd') r.x = (db.alatIzd || []).slice();
+      if (s[0] === 'glas') r.x = kopija(db.glas || {});
+      if (s[0] === 'prijenos') { const kk = b.uid + '|' + b.month; r.x = (b.kind === 'out' ? db.prijenosOut || {} : db.prijenos || {})[kk]; }
+      if (s[0] === 'godisnji') r.x = kopija((db.godisnji || {})[b.uid + '|' + parseInt(b.year)]);
+      return r; } catch (e) { return {}; } }
+    /* vraća zapis {t,o,d} ili null */
+    function rec(m, u, s, b, P, grp) { b = b || {}; P = P || {}; const key = kljuc(m, s); if (DN_SKIP.has(key)) return null;
+      const T = DN_T[key] || DN_T[m + ' ' + s[0]], [k, o1] = meta(m, s), o0 = P.o, k0 = P.k || k;
+      if (u.role === 'user' && !grp && !(T && T[1]) && !(o0 && o0.uid && o0.uid !== u.id)) return null;
+      if (u.role === 'user' && !T) return null;
+      let t = T ? T[0] : m + ' ' + s.join('/'), o = opis(k0, o1 || o0), d = [];
+      if (s[0] === 'config') { const c = P.cfg || { sites: [], meals: [] }, S = db.sites || [], M = db.meals || [];
+        const os = c.sites.filter(x => !S.includes(x)), ds = S.filter(x => !c.sites.includes(x)), om = c.meals.filter(x => !M.includes(x)), dm = M.filter(x => !c.meals.includes(x));
+        if (ds.length) d.push('Dodano gradilište: ' + ds.join(', ')); if (os.length) d.push('Obrisano gradilište: ' + os.join(', ')); if (dm.length) d.push('Dodana opcija toplog obroka: ' + dm.join(', ')); if (om.length) d.push('Obrisana opcija toplog obroka: ' + om.join(', '));
+        if (!d.length) return null; t = (os.length || ds.length) && (om.length || dm.length) ? 'Postavke: gradilišta i topli obrok' : os.length || ds.length ? 'Postavke: gradilišta' : 'Postavke: topli obrok'; }
+      else if (s[0] === 'tvrtka') { d = razlika(P.x || {}, db.tvrtka || {}); if (!d.length) return null; }
+      else if (s[0] === 'smtp') { d = razlika(P.x || {}, { ...(db.smtp || {}), appUrl: db.appUrl || '' }); if (b.pass) d.push('lozinka e-pošte promijenjena'); if (b.clearPass) d.push('lozinka e-pošte obrisana'); if (!d.length) return null; }
+      else if (s[0] === 'alati-izd') { const a = (P.x || []).map(nameOf), n = (db.alatIzd || []).map(nameOf); d.push(kratko(a) + ' → ' + kratko(n)); }
+      else if (s[0] === 'glas' && m === 'PUT') { d = razlika(P.x || {}, db.glas || {}); }
+      else if (s[0] === 'glas') { t = 'Najbolji djelatnik: ' + (s[2] || ''); }
+      else if (s[0] === 'prijenos') { const kk = b.uid + '|' + b.month, n = (b.kind === 'out' ? db.prijenosOut || {} : db.prijenos || {})[kk];
+        o = nameOf(b.uid) + ', ' + b.month; d.push((b.kind === 'out' ? 'prijenos u sljedeći mjesec' : 'prijenos iz prošlog mjeseca') + ': ' + (P.x == null ? 'automatski' : P.x + ' h') + ' → ' + (n == null ? 'automatski' : n + ' h')); }
+      else if (s[0] === 'godisnji') { o = nameOf(b.uid) + ', ' + parseInt(b.year) + '.'; d = razlika(P.x || {}, (db.godisnji || {})[b.uid + '|' + parseInt(b.year)] || {}); }
+      else if (s[0] === 'reopen' || s[0] === 'close') { o = nameOf(b.uid || u.id) + ', ' + (b.month || ''); }
+      else if (m === 'DELETE' || key === 'POST users/purge' || key === 'POST narudzbe/obrisi') { if (!o) o = tijelo(b).join(', '); }
+      else if (o0 && o1) { d = razlika(o0, o1); if (b.note && !d.some(x => x.startsWith('napomena:'))) d.push('napomena: ' + kratko(b.note)); if (key.endsWith('/decide') && b.approve !== undefined && !d.length) d.push(b.approve ? 'prihvaćeno' : 'odbijeno'); }
+      else if (o1 && !o0) { d.push('novo'); const z = razlika({}, o1).slice(0, 8); d = d.concat(z.map(x => x.replace(': – → ', ': '))); }
+      else { d = tijelo(b).slice(0, 10); if (s[0] === 'bezunosa' && Array.isArray(b.uids)) d.unshift('radnici: ' + b.uids.map(nameOf).join(', ')); if (Array.isArray(b.dates)) d.push('dani: ' + b.dates.join(', ')); }
+      if (key === 'PUT users' && b.password) d.push('lozinka promijenjena');
+      if (key === 'POST users') { const nu = db.users.find(x => x.username === String(b.username || '').trim().toLowerCase()); o = nu ? nu.name : String(b.name || ''); d = ['uloga: ' + (DN_ULOGA[b.role] || DN_ULOGA.user)]; }
+      return { t, o: o || '', d: d.join('; ') }; }
+    function push(u, z) { if (!z) return; db.dnevnik = db.dnevnik || []; const n = Date.now(), L = db.dnevnik;
+      L.push({ id: (L.length ? L[L.length - 1].id : 0) + 1, ts: n, uid: u.id, name: u.name, t: z.t, o: z.o, d: z.d });
+      while (L.length && L[0].ts < n - DN_GOD) L.shift(); }
+    function ymd(ts) { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function list(q) { q = q || {}; const tx = String(q.q || '').toLocaleLowerCase('hr-HR');
+      return (db.dnevnik || []).filter(z => (!q.od || ymd(z.ts) >= q.od) && (!q.do || ymd(z.ts) <= q.do) && (!q.uid || z.uid === q.uid) && (!tx || (z.t + ' ' + z.o + ' ' + z.d + ' ' + z.name).toLocaleLowerCase('hr-HR').includes(tx))).slice().reverse(); }
+    function osobe() { const m = {}; (db.dnevnik || []).forEach(z => { m[z.uid] = z.name; }); return Object.keys(m).map(id => ({ id, name: nameOf(id) === id ? m[id] : nameOf(id) })).sort((a, b) => a.name.localeCompare(b.name, 'hr')); }
+    function vrijeme(ts) { const d = new Date(ts), p = x => String(x).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + p(d.getHours()) + ':' + p(d.getMinutes()); }
+    function xlsx(q) { const L = list(q); return xlsxFile([{ name: 'Dnevnik promjena', head: ['Vrijeme', 'Tko', 'Radnja', 'Na čemu', 'Promjena'], rows: L.map(z => [vrijeme(z.ts), z.name, z.t, z.o, z.d]), total: null }]); }
+    return { pre, rec, push, list, osobe, xlsx, vrijeme, kljuc };
+  }
+  Core.dn = dnevnik; Core.xlsxFile = xlsxFile;
   Core.zip = zip; Core.VRSTE = VRSTE; Core.NERAD = NERAD; Core.VRSTE_NAU = VRSTE_NAU; Core.NULA_SATI = NULA_SATI; Core.PRAZNIK_VRSTE = PRAZNIK_VRSTE; Core.workdays = workdays; Core.fond = fond; Core.bank = bank; Core.weekdays = weekdays; Core.holidays = holidays; Core.pdf = pdfDoc; Core.sihPdf = sihPdf; Core.NM_JM = NM_JM; Core.nmDoc = nmDoc; Core.nmTotal = nmTotal; Core.nmNum = nmNum; Core.svDoc = svDoc; Core.TVRTKA = TVRTKA; Core.SV_ST = SV_ST; Core.SV_STANJE = SV_STANJE; Core.AL_SKL = 'Skladište alata'; Core.alInv = alInv;
   if (typeof module !== 'undefined' && module.exports) module.exports = Core; else root.Core = Core;
 })(typeof window !== 'undefined' ? window : this);

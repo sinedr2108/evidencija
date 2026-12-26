@@ -521,7 +521,7 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <h2>Poslane poruke</h2><div id="pl"></div>
   </div>
   <div id="p-aup" class="pg hide"><div class="card upute">
-   <p class="mu">Upute za administratore · ažurirano 23.12.2026.</p>
+   <p class="mu">Upute za administratore · ažurirano 26.12.2026.</p>
    <div class="uh" data-h="ahm">
    <h3>Početna stranica</h3>
    <ul><li>Na vrhu su <b>zahtjevi na čekanju</b>: slobodan dan, godišnji odmor, ponovno otvaranje mjeseca i novo gradilište. Svaki prihvatite ili odbijte, po želji s napomenom. Radnik odluku odmah vidi na svojoj početnoj stranici i u pošti.</li>
@@ -655,7 +655,8 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    </div>
    <div class="uh" data-h="aps">
    <h3>POSTAVKE</h3>
-   <ul><li><b>Gradilišta</b>: popis koji radnici biraju u šihterici. Novo gradilište radnici vide kao obavijest.</li>
+   <ul><li><b>Dnevnik promjena</b> (gumb <i>Otvori dnevnik promjena</i> na vrhu Postavki): trajni zapis tko je, kada i što promijenio – dodana i obrisana gradilišta i opcije toplog obroka, korisnici i njihova prava, prijenosi sati, odluke o zahtjevima i njihove promjene, brisanja, otpremnice, narudžbe, servis, alat, dani bez unosa, otvaranje mjeseca i ostale postavke (uz staro → novo). Bilježi administratore, voditelje radova i radnike s administratorskim pravima. Lozinke i glasovi se ne bilježe. Filteri po datumu, osobi i tekstu (npr. naziv gradilišta), gumb <b>Excel</b>. Zapisi se čuvaju 2 godine; vidi ga samo administrator.</li>
+   <li><b>Gradilišta</b>: popis koji radnici biraju u šihterici. Novo gradilište radnici vide kao obavijest. Prije uklanjanja gradilišta aplikacija traži potvrdu i kaže koliko unosa na njemu ima; postojeći unosi ostaju.</li>
    <li><b>Opcije toplog obroka</b>: nove opcije spremaju se velikim slovima.</li>
    <li><b>Alat – izdavatelji alata</b>: označite tko izdaje alat iz skladišta, prima ga natrag i uređuje popis alata (administratori te radnici i voditelji radova s pravom Alat). Ako nitko nije označen, to su svi administratori.</li>
    <li><b>Korisnici</b>: dodavanje radnika i administratora (ime i prezime, korisničko ime, lozinka, uloga, e-mail). Uz svakog korisnika: <b>Izmijeni</b>, <b>Pošalji login podatke</b> (šalje novu lozinku e-mailom), <b>Onemogući prijavu</b> i <b>Izbriši</b>. Izbrisani korisnik se ne može prijaviti, ali njegovi podaci ostaju u izvještajima; pod <i>Izbrisani korisnici</i> može se trajno obrisati.</li>
@@ -680,7 +681,10 @@ textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border:1px s
    <div class="grid3" style="grid-template-columns:1fr 1fr;gap:8px"><div><label>Gradilište</label><details class="ms"><summary id="aoss"></summary><div id="aosl"></div></details></div><div><label>Poslao</label><details class="ms"><summary id="aows"></summary><div id="aowl"></div></details></div></div>
    <button class="sm" id="aox" style="margin-top:10px">Poništi filtere</button>
    <div class="mu" id="aon" style="margin-top:6px"></div></div><div id="aol" class="a4grid"></div></div>
+  <div id="p-adn" class="pg hide"><details class="card" open><summary style="cursor:pointer;font-weight:600">Filteri</summary><div class="nmin" style="margin-top:8px;grid-template-columns:1fr 1fr"><div><label for="dnod">Od datuma</label><input type="date" id="dnod"></div><div><label for="dndo">Do datuma</label><input type="date" id="dndo"></div></div><label for="dnw">Tko</label><select id="dnw"><option value="">Svi</option></select><label for="dnq">Traži (npr. naziv gradilišta ili radnika)</label><input id="dnq" type="search"><div class="fl" style="margin-top:8px"><button class="sm" id="dnfx">Poništi filtere</button><button class="sm" id="dnx">Excel</button></div></details>
+   <div class="mu" id="dnn" style="margin:4px 0 8px"></div><div id="dnl"></div></div>
   <div id="p-aps" class="pg hide">
+  <div class="card"><b>Dnevnik promjena</b><div class="mu" style="margin:4px 0 8px">Tko je, kada i što promijenio: gradilišta, korisnike, prava, prijenose sati, odluke o zahtjevima, brisanja i ostale izmjene administratora, voditelja radova i radnika s pravima. Čuva se 2 godine.</div><button class="sm pri" id="dnb">Otvori dnevnik promjena</button></div>
   <h2>Gradilišta (popis za radnike)</h2><div class="card"><div class="fl"><input id="ns" placeholder="Naziv gradilišta"><button class="sm" id="as">Dodaj</button></div><div id="ls"></div></div>
   <h2>Opcije toplog obroka</h2><div class="card"><div class="fl"><input id="nm" placeholder="NAZIV OPCIJE (NPR. RESTORAN 4)" autocapitalize="characters" style="text-transform:uppercase"><button class="sm" id="am2">Dodaj</button></div><div id="lm2"></div></div>
   <h2>Korisnici</h2><div class="card"><div id="lu2"></div><details id="lu3w" class="hide" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600" id="lu3s"></summary><div class="mu" style="margin:6px 0">Izbrisani korisnici se ne mogu prijaviti, ali se još nude u filterima uz izbor „svi radnici (i izbrisani)“. Trajno obrisan korisnik više se ne nudi ni u jednom filteru; njegovi uneseni podaci ostaju u evidenciji i izvještajima.</div><div id="lu3"></div></details>
@@ -740,7 +744,7 @@ const showLogin=()=>{$('login').classList.remove('hide');$('app').classList.add(
    me.evf = dopuštene funkcije Evidencije, me.ak = Aktivnosti radnika. */
 const GRN={ot:'Otpremnice',ev:'Evidencija radnog vremena',al:'Alat',nm:'Narudžbe materijala (primanje)',sv:'Servis – radni nalozi'},EVF=['iz','sl','go','gr','st','ob','po','zh'],
  FN={ot:'Otpremnice',nm:'Narudžbe materijala (primanje)',sv:'Servis – radni nalozi',al:'Alat',iz:'Evidencija: Izvještaji (i otvaranje mjeseca)',sl:'Evidencija: Slobodni dani',go:'Evidencija: Godišnji odmor',gr:'Evidencija: Gradilišta (sati i zahtjevi za novo gradilište)',st:'Evidencija: Statistika',ob:'Evidencija: Topli obrok',po:'Evidencija: Obavijesti radnicima',zh:'Evidencija: Odobreni zahtjevi',ak:'Aktivnosti radnika (i obavijesti u Windowsima)'},
- PGF={aiz:'iz',asl:'sl',ago:'go',agr:'gr',ast:'st',aob:'ob',apo:'po',azh:'zh',aev:'ev',aot:'ot',aal:'al',anm:'nm',asv:'sv',akt:'ak',aps:'x'},
+ PGF={aiz:'iz',asl:'sl',ago:'go',agr:'gr',ast:'st',aob:'ob',apo:'po',azh:'zh',aev:'ev',aot:'ot',aal:'al',anm:'nm',asv:'sv',akt:'ak',aps:'x',adn:'x'},
  admView=()=>{try{return sessionStorage.getItem('admView')==='1'}catch(e){return false}},setAdmView=v=>{try{sessionStorage.setItem('admView',v?'1':'0')}catch(e){}};
 /* ZNAČKE: zvono i crveni broj u gornjem desnom kutu tipke = primljene, a neobrađene stavke te grupe (server broji samo ono što korisnik smije vidjeti) */
 let zn={};const BELL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
@@ -811,9 +815,9 @@ function draw(){
  $('zst').textContent=t;$('zod').classList.toggle('hide',!(cl&&rq&&rq.status==='open'));if(!$('izm').value)$('izm').value=zm;drawIzvj();{const have=new Set(mine().filter(e=>e.date.startsWith(zm)).map(e=>e.date).concat(bezU.filter(x=>x.uid===me.id).map(x=>x.date))),md=cl||me.nau?[]:Core.weekdays(zm).filter(d=>!have.has(d));$('zavrsi').disabled=md.length>0;$('zmd').classList.toggle('hide',!md.length);$('zmd').textContent=md.length?'Završetak unosa nije moguć. Nedostaje unos za: '+md.map(d=>d.slice(8,10)+'.'+d.slice(5,7)+'.').join(', ')+'.':'';if(!$('pirp').classList.contains('hide'))drawIzv()}$('zavrsi').classList.toggle('hide',cl);$('zah').classList.toggle('hide',!(cl&&!(rq&&rq.status==='open')));
  if(me.role==='admin'&&tab==='adm')drawAdm();
  $('slc').innerHTML='<b>Sati za slobodan dan: '+f1(bankFor(zm))+' h</b><div class="mu">Za Slobodan dan potrebno je najmanje 8 h.</div>';
- drawCal();drawPt();if(page==='ot'||page==='aot')drawOt();if(page==='nm'||page==='anm')drawNm();if(page==='sv'||page==='asv')drawSv();if(page==='al'||page==='aal')drawAl();if(page==='akt')drawAkt();applyPage();if(page==='gl'||page==='agl')drawGl();glTileTxt();drawZn();drawZnW();if(page==='aot'&&zn.aot){zn.aot=0;api('POST','otpremnice/seen').catch(()=>{})}if(me.ak&&akUid!==me.id)akCheck();pushInit();pushDraw();
+ drawCal();drawPt();if(page==='ot'||page==='aot')drawOt();if(page==='nm'||page==='anm')drawNm();if(page==='sv'||page==='asv')drawSv();if(page==='al'||page==='aal')drawAl();if(page==='akt')drawAkt();if(page==='adn'&&window._dnP!=='adn')drawDn();window._dnP=page;applyPage();if(page==='gl'||page==='agl')drawGl();glTileTxt();drawZn();drawZnW();if(page==='aot'&&zn.aot){zn.aot=0;api('POST','otpremnice/seen').catch(()=>{})}if(me.ak&&akUid!==me.id)akCheck();pushInit();pushDraw();
 }
-let page='hm',upFrom='up',upBack='hm';const TIT={ev:'Evidencija radnog vremena',ot:'Otpremnice',al:'Alat',pt:'Poruke i zahtjevi',nm:'Naruči materijal',anm:'Narudžbe materijala',sv:'Servis – radni nalozi',asv:'Servis – radni nalozi',up:'Upute za korištenje',sh:'ŠIHTERICA',go:'Godišnji odmor',sl:'Slobodni dan',iz:'Izvještaji',aiz:'Izvještaji',asl:'Slobodni dani',ago:'Godišnji odmor',agr:'Gradilišta',ast:'Statistika',aob:'Topli obrok',apo:'Obavijesti radnicima',azh:'Odobreni zahtjevi',aps:'Postavke',aot:'Otpremnice',aev:'Evidencija radnog vremena',aal:'Alat',akt:'Aktivnosti radnika',aup:'Upute za administratore',gl:'Najbolji djelatnik',agl:'Najbolji djelatnik'};
+let page='hm',upFrom='up',upBack='hm';const TIT={ev:'Evidencija radnog vremena',ot:'Otpremnice',al:'Alat',pt:'Poruke i zahtjevi',nm:'Naruči materijal',anm:'Narudžbe materijala',sv:'Servis – radni nalozi',asv:'Servis – radni nalozi',up:'Upute za korištenje',sh:'ŠIHTERICA',go:'Godišnji odmor',sl:'Slobodni dan',iz:'Izvještaji',aiz:'Izvještaji',asl:'Slobodni dani',ago:'Godišnji odmor',agr:'Gradilišta',ast:'Statistika',aob:'Topli obrok',apo:'Obavijesti radnicima',azh:'Odobreni zahtjevi',aps:'Postavke',aot:'Otpremnice',aev:'Evidencija radnog vremena',aal:'Alat',akt:'Aktivnosti radnika',adn:'Dnevnik promjena',aup:'Upute za administratore',gl:'Najbolji djelatnik',agl:'Najbolji djelatnik'};
 function applyPage(){const adm=me&&me.role==='admin',home=adm?'ahm':'hm';
  if(!adm&&page==='hm'&&!window._sp){const u=slreq.concat(gorq,reqs).filter(r=>r.uid===me.id&&r.status!=='open'&&!r.seen);if(u.length){window._sp=1;api('POST','seen').then(()=>u.forEach(r=>r.seen=Date.now())).catch(()=>{}).finally(()=>{window._sp=0})}}
  if(!TIT[page]||(adm!==(page[0]==='a'&&page!==undefined&&page.length===3)))page=home;
@@ -821,14 +825,14 @@ function applyPage(){const adm=me&&me.role==='admin',home=adm?'ahm':'hm';
  if(adm&&!me.full){const need=PGF[page];if(need&&!(need==='ak'?me.ak:EVF.includes(need)?me.evf.includes(need):me.grp.includes(need)))page=home}
  if(adm)$('vod0').classList.toggle('hide',!(me.vod&&!me.grp.length&&!me.ak));
  if(adm)document.querySelectorAll('#ahm [data-pg]').forEach(b=>b.classList.toggle('hide',b.dataset.gl?!glTile():b.dataset.pg==='apo'?!me.evf.includes('po'):!me.grp.includes({aot:'ot',aev:'ev',aal:'al',anm:'nm',asv:'sv'}[b.dataset.pg])));
- const keys=adm?['agl','aiz','asl','ago','agr','apo','azh','ast','aob','aps','aot','aev','aal','akt','aup','anm','asv']:['gl','ev','ot','al','sh','go','sl','iz','up','pt','nm','sv'];
+ const keys=adm?['agl','aiz','asl','ago','agr','apo','azh','ast','aob','aps','aot','aev','aal','akt','adn','aup','anm','asv']:['gl','ev','ot','al','sh','go','sl','iz','up','pt','nm','sv'];
  $('upb').classList.toggle('hide',page==='up'||page==='aup');
  {const U=adm?'aup':'up';if(page===U){const all=upFrom===U;document.querySelectorAll('#p-'+U+' .uh').forEach(d=>d.classList.toggle('hide',!all&&d.dataset.h!==(upFrom===home?home:upFrom)));$(U+'all').classList.toggle('hide',all)}}
  $(home).classList.toggle('hide',page!==home);for(const k of keys)$('p-'+k).classList.toggle('hide',k!==page);
  if(adm)[['sqw','sl'],['gqw','go'],['rqw','iz'],['srw','gr']].forEach(([i,g])=>$(i).classList.toggle('offpg',page!==home||!me.evf.includes(g)));
  if(adm)document.querySelectorAll('#p-aev [data-pg]').forEach(b=>b.classList.toggle('hide',!me.evf.includes(PGF[b.dataset.pg])));
  if(adm&&page==='aps'&&!window._smtpL){window._smtpL=1;drawSmtp();drawTv()}if(adm&&page==='aps'&&me.full&&window._aizP!=='aps')drawAiz();window._aizP=page;
- if(adm)$('af').classList.toggle('hide',page===home||page==='agl'||page==='aps'||page==='aot'||page==='aev'||page==='aal'||page==='anm'||page==='asv'||page==='akt'||page==='aup'||page==='aob'||page==='asl'||page==='azh'||page==='apo');
+ if(adm)$('af').classList.toggle('hide',page===home||page==='agl'||page==='aps'||page==='aot'||page==='aev'||page==='aal'||page==='anm'||page==='asv'||page==='akt'||page==='adn'||page==='aup'||page==='aob'||page==='asl'||page==='azh'||page==='apo');
  $('nav').classList.toggle('hide',page===home);$('navt').textContent=(page==='up'||page==='aup')&&upFrom!==page?'Upute: '+(upFrom===home?'Početna stranica':TIT[upFrom]):TIT[page]||'';
  $('hdr').classList.toggle('hide',page!==home);
  if(!adm){$('fond').classList.toggle('hide',page!=='ev');$('odl').classList.toggle('hide',page!=='hm');$('por').classList.toggle('hide',page!=='hm');$('snw').classList.toggle('hide',page!=='hm');if(page!=='hm')$('obv').classList.add('hide')}}
@@ -1285,12 +1289,18 @@ $('rq').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
  try{if(b.dataset.ok){if(!await cf('Odobriti zahtjev? Mjesec će se ponovno otvoriti radniku.'))return;await api('POST','requests/'+b.dataset.ok+'/decide',{approve:true})}
   else if(b.dataset.no){const n=await pr('Razlog odbijanja (neobavezno):');if(n===null)return;await api('POST','requests/'+b.dataset.no+'/decide',{approve:false,note:n})}
   else return;await load()}catch(x){toast(x.message)}};
-const cfg=async(s,m,n)=>{try{await api('PUT','config',{sites:s,meals:m});me=await api('GET','me');draw()}catch(e){toast(e.message)}};
+const cfg=async(s,m,n)=>{try{const r=await api('PUT','config',{sites:s,meals:m});if(r.potvrda){if(!await cf(r.potvrda))return;await api('PUT','config',{sites:s,meals:m,potvrda:1})}await load()}catch(e){toast(e.message)}};
 $('as').onclick=()=>{const v=$('ns').value.trim();if(v){$('ns').value='';cfg(me.sites.concat([v]),me.meals)}};
 $('nm').oninput=()=>{const i=$('nm'),a=i.selectionStart,b=i.selectionEnd,u=i.value.toLocaleUpperCase('hr-HR');if(u!==i.value){i.value=u;try{i.setSelectionRange(a,b)}catch(e){}}};
 $('am2').onclick=()=>{const v=$('nm').value.trim().toLocaleUpperCase('hr-HR');if(v){$('nm').value='';cfg(me.sites,me.meals.concat([v]))}};
 $('ls').onclick=e=>{const b=e.target.closest('[data-k]');if(b)cfg(me.sites.filter((_,i)=>i!==+b.dataset.k),me.meals)};
 $('lm2').onclick=e=>{const b=e.target.closest('[data-k]');if(b)cfg(me.sites,me.meals.filter((_,i)=>i!==+b.dataset.k))};
+/*DNEVNIK*/function dnQ(){return 'od='+$('dnod').value+'&do='+$('dndo').value+'&uid='+encodeURIComponent($('dnw').value)+'&q='+encodeURIComponent($('dnq').value.trim())}
+async function drawDn(){try{const r=await api('GET','dnevnik?'+dnQ()),w=$('dnw'),v=w.value;w.innerHTML='<option value="">Svi</option>'+r.osobe.map(o=>'<option value="'+E(o.id)+'">'+E(o.name)+'</option>').join('');w.value=v;
+ $('dnn').textContent=r.n?('Zapisa: '+r.n+(r.n>r.list.length?' (prikazano najnovijih '+r.list.length+'; sve je u Excelu)':'')+'. Najnovije na vrhu.'):'Nema zapisa za odabrane filtere.';
+ $('dnl').innerHTML=r.list.map(z=>'<div class="card"><div class="mu">'+E(Core.dn({users:[]}).vrijeme(z.ts))+' · <b>'+E(z.name)+'</b></div><div style="font-weight:700;margin-top:2px">'+E(z.t)+'</div>'+(z.o?'<div>'+E(z.o)+'</div>':'')+(z.d?'<div class="mu" style="margin-top:4px;white-space:pre-wrap">'+E(z.d.split('; ').join('\n'))+'</div>':'')+'</div>').join('')}catch(e){toast(e.message)}}
+$('dnb').onclick=()=>setPage('adn');['dnod','dndo','dnw'].forEach(i=>$(i).onchange=drawDn);{let t;$('dnq').oninput=()=>{clearTimeout(t);t=setTimeout(drawDn,400)}}
+$('dnfx').onclick=()=>{['dnod','dndo','dnw','dnq'].forEach(i=>$(i).value='');drawDn()};$('dnx').onclick=()=>fileOut('/api/dnevnik.xlsx?'+dnQ()+'&t='+Date.now(),'dnevnik-promjena.xlsx');
 /*EXPORT*/async function doExport(kind){if(kind==='sihp')return fileOut('/api/sihterice.pdf?month='+$('rm').value+'&uid='+encodeURIComponent($('fw').value)+'&t='+Date.now(),'sihterice.pdf');if(kind==='sih')return fileOut('/api/sihterice.xlsx?month='+$('rm').value+'&uid='+encodeURIComponent($('fw').value)+'&t='+Date.now(),'sihterice.xlsx');
  fileOut('/api/report.'+(kind==='xlsx'?'xlsx':'csv')+'?'+qf()+(kind==='xlsx'?'':'&kind='+kind)+'&t='+Date.now(),'izvjestaj.'+(kind==='xlsx'?'xlsx':'csv'))}/*/EXPORT*/
 $('xl').onclick=()=>doExport('xlsx');$('sih').onclick=()=>doExport('sih');$('sihp').onclick=()=>doExport('sihp');$('c1').onclick=()=>doExport('sum');$('c3').onclick=()=>doExport('day');$('c4').onclick=()=>doExport('site');$('c5').onclick=()=>doExport('sl');$('c2').onclick=()=>doExport('det');

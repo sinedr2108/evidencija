@@ -12,7 +12,7 @@ const save=()=>{fs.writeFileSync(DB+'.tmp',JSON.stringify(db));fs.renameSync(DB+
    db.version je verzija oblika podataka. Nova verzija aplikacije nikad ne briše ni ne preimenuje postojeće podatke,
    nego ih po potrebi nadogradi kroz MIGRATIONS (svaka se izvodi točno jednom, redom). Prije svake nadogradnje
    i pri svakom pokretanju sprema se kopija u data/backup. Starija verzija aplikacije odbija raditi s novijim podacima. */
-const DATA_VERSION=23;
+const DATA_VERSION=24;
 const MIGRATIONS={
   1:d=>{ /* početna verzija: osiguraj sve zbirke koje su dodavane tijekom razvoja */
     for(const k of ['users','entries','closed','sites','requests','slreq','gorq','obav'])if(!Array.isArray(d[k]))d[k]=[];
@@ -47,6 +47,7 @@ const MIGRATIONS={
   21:d=>{ /* PRIVICI U OBAVIJESTIMA RADNICIMA: poruke[].files=[{f,name,size}], datoteke u data/poruke */ (d.poruke||[]).forEach(p=>{if(!Array.isArray(p.files))p.files=[]}) },
   22:d=>{ /* RUČNO STANJE SATI ZA SLOBODAN DAN: vrijeme upisa {uid|mjesec: ts}; postojeći ručni upisi uneseni su prvog dana u mjesecu (Denis 19.11.2026.), pa vrijede od početka tog mjeseca */ if(!d.prijenosOutTs||typeof d.prijenosOutTs!=='object')d.prijenosOutTs={};Object.keys(d.prijenosOut||{}).forEach(k=>{const m=k.split('|')[1]||'';if(!d.prijenosOutTs[k]&&/^\d{4}-\d{2}$/.test(m))d.prijenosOutTs[k]=new Date(+m.slice(0,4),+m.slice(5,7)-1,1).getTime()}) },
   23:d=>{ /* NAJBOLJI DJELATNIK – TAJNO GLASANJE: postavke (db.glas), tko je glasao (db.glasali) i zbroj glasova po kandidatu (db.glasovi), odvojeno i bez veze */ require('./glasanje.js').migracija(d) },
+  24:d=>{ /* DNEVNIK PROMJENA: trajni zapis promjena administratora, voditelja radova i radnika s pravima {id,ts,uid,name,t,o,d}, čuva se 2 godine */ if(!Array.isArray(d.dnevnik))d.dnevnik=[] },
 };
 const BK=path.join(DIR,'backup');
 const stamp=()=>new Date().toISOString().replace(/[-:]/g,'').replace('T','-').slice(0,13);
@@ -63,7 +64,7 @@ const nameOf=id=>(db.users.find(u=>u.id===id)||{}).name||'?';
 function addUser(name,username,pw,role,email){const salt=crypto.randomBytes(16).toString('hex');const u={id:crypto.randomBytes(8).toString('hex'),name,username:username.toLowerCase(),salt,hash:hash(pw,salt),role,email:email||'',siteSeen:Date.now()};db.users.push(u);return u}
 if(!db.users.length){const pw=process.env.ADMIN_PASS||crypto.randomBytes(5).toString('hex'),un=process.env.ADMIN_USER||'admin';addUser('Administrator',un,pw,'admin','');save();console.log('Prvi administrator: '+un+' / '+pw)}
 
-const Core=require('./core.js'),core=Core(db);
+const Core=require('./core.js'),core=Core(db),dn=Core.dn(db);
 const Glas=require('./glasanje.js')(db);
 const {VRSTE,NERAD,check,rec}=core;
 const strs=a=>[...new Set((Array.isArray(a)?a:[]).map(s=>String(s).trim()).filter(Boolean))];
@@ -385,7 +386,11 @@ R('POST','/api/requests/:id/decide','iz',c=>{const r=db.requests.find(x=>x.id===
   r.status=c.b.approve?'approved':'rejected';r.note=String(c.b.note||'').trim().slice(0,200);r.decided=Date.now();r.decidedBy=c.u.id;
   if(c.b.approve)db.closed=db.closed.filter(k=>k!==r.uid+'|'+r.month);save();c.send(200,{ok:1});
   pushU(r.uid,'Zahtjev za ponovno otvaranje mjeseca '+(c.b.approve?'prihvaćen':'odbijen'),'Mjesec '+aktM(r.month)+(r.note?' ('+r.note+')':''),'/#pt')});
+R('GET','/api/dnevnik',2,c=>{const q={od:ymdOk(c.q.od)?c.q.od:'',do:ymdOk(c.q.do)?c.q.do:'',uid:String(c.q.uid||''),q:String(c.q.q||'').slice(0,100)},L=dn.list(q);c.send(200,{n:L.length,list:L.slice(0,1000),osobe:dn.osobe()})});
+R('GET','/api/dnevnik.xlsx',2,c=>{const q={od:ymdOk(c.q.od)?c.q.od:'',do:ymdOk(c.q.do)?c.q.do:'',uid:String(c.q.uid||''),q:String(c.q.q||'').slice(0,100)};c.raw(200,Buffer.from(dn.xlsx(q)),{'Content-Type':'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','Content-Disposition':'attachment; filename="dnevnik-promjena.xlsx"'})});
 R('PUT','/api/config',2,c=>{const s=strs(c.b.sites),m=[...new Set(strs(c.b.meals).map(x=>db.meals.includes(x)?x:x.toLocaleUpperCase('hr-HR')))]; /* nove opcije toplog obroka velikim slovima */if(!m.length)return c.send(400,{e:'Mora ostati barem jedna opcija obroka.'});
+  /* uklanjanje gradilišta traži potvrdu (koliko unosa ima), da se ne obriše slučajno */
+  {const rm=db.sites.filter(x=>!s.includes(x));if(rm.length&&!c.b.potvrda)return c.send(200,{potvrda:rm.map(x=>{const n=db.entries.filter(e=>e.site===x).length;return 'Ukloniti gradilište „'+x+'” s popisa?'+(n?' Na njemu ima '+n+' '+(n%10===1&&n%100!==11?'unos':'unosa')+'.':'')}).join('\n')+' Radnici ga više neće moći odabrati, a postojeći unosi ostaju.'})}
   addNews(s.filter(x=>!db.sites.includes(x)));db.sites=s;db.meals=m;save();c.send(200,{ok:1})});
 /* Novo gradilište: radnici ga vide kao obavijest pri prvom otvaranju aplikacije nakon dodavanja */
 function addNews(list,bez){const t=Date.now();list.forEach(x=>db.siteNews.push({site:x,ts:t}));if(db.siteNews.length>200)db.siteNews=db.siteNews.slice(-200);
@@ -616,6 +621,9 @@ http.createServer((req,res)=>{
       const ak=req.method!=='GET'&&AKT[key];
       if(ak){let u=c.u,pre;try{if(!u)u=db.users.find(x=>x.username===String(b.username||'').trim().toLowerCase());if(u&&u.role==='user'&&ak.pre)pre=ak.pre(c)}catch(e){}
         if(u&&u.role==='user')c.send=(code,o,h)=>{if(code===200)try{const[t,d]=ak.f(c,pre,o);const n=key==='POST /api/narudzbe'&&o&&db.narudzbe.find(x=>x.id===o.id&&x.status==='sent');let h='';try{h=AKH[key]?AKH[key](c,o)||'':''}catch(e){}aktAdd(u,t,d,{g:AKG[key],to:n?n.adminId:'',np:AKNP.has(key),h})}catch(e){console.error(e)}send(code,o,h)}}
+      /* DNEVNIK PROMJENA: uspješne izmjene administratora, voditelja i radnika s pravima (core dnevnik) */
+      if(c.u&&req.method!=='GET'){const s=url.pathname.replace(/^\/api\//,'').split('/').map(x=>{try{return decodeURIComponent(x)}catch(e){return x}}),u=c.u,grp=auth!==1,P=dn.pre(req.method,u,s,b),s0=c.send;
+        c.send=(code,o,h)=>{if(code===200&&!(o&&o.potvrda))try{const z=dn.rec(req.method,u,s,b,P,grp);if(z){dn.push(u,z);save()}}catch(e){console.error(e)}s0(code,o,h)}}
       return Promise.resolve(fn(c)).catch(e=>{console.error(e);send(500,{e:'Greška na serveru.'})});
     }
     send(404,{e:'Nije pronađeno.'});
